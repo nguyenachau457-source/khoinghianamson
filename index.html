@@ -161,6 +161,10 @@
             <div id="stat-gold" class="text-lg font-extrabold text-amber-800">20</div>
           </div>
           <div class="rounded-xl border border-[#c9b086] bg-white/75 p-2.5">
+            <div class="text-[#6e4b2a]">Xu</div>
+            <div id="stat-coins" class="text-lg font-extrabold text-amber-800">0.0</div>
+          </div>
+          <div class="rounded-xl border border-[#c9b086] bg-white/75 p-2.5">
             <div class="text-[#6e4b2a]">Tinh thần</div>
             <div id="stat-morale" class="text-lg font-extrabold">80%</div>
           </div>
@@ -586,6 +590,7 @@
       document.getElementById('stat-rep').textContent = `${state.reputation}%`;
       document.getElementById('stat-food').textContent = state.food;
       document.getElementById('stat-gold').textContent = state.gold;
+      document.getElementById('stat-coins').textContent = Number(state.coins || 0).toFixed(1);
       document.getElementById('stat-morale').textContent = `${state.morale}%`;
 
       const freeCount = Object.values(state.regions).filter(r => r.owner === 'Tự do').length;
@@ -1032,7 +1037,7 @@
     document.getElementById('btn-next-week').onclick = () => advanceWeek(false);
     document.getElementById('btn-train').onclick = () => {
       if (state.gold < 8 || state.food < 8) return (addLog('Không đủ ngân lượng/lương thực để luyện quân.'), renderAll());
-      state.gold -= 8; state.food -= 8; state.troops += 18;
+      state.gold -= 8; state.food -= 8; state.troops += 18; state.coins = Number((Number(state.coins || 0) + 1.8).toFixed(1));
       syncFreeRegionTroops();
       addLog('Luyện quân thành công (+18 binh lực).');
       renderAll(); saveGame('Đã lưu luyện quân');
