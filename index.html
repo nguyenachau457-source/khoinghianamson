@@ -1187,5 +1187,37 @@
   setInterval(load, 4000);
 })();
 </script>
+<button id="rank-open" style="position:fixed;left:16px;bottom:16px;z-index:9000;background:#2f6f44;color:#fff;border-radius:99px;padding:12px 18px;font-weight:800">🏆 Xếp hạng</button>
+<div id="rank-box" class="parchment" hidden style="position:fixed;left:16px;bottom:72px;z-index:9000;width:min(320px,calc(100vw - 32px));max-height:60vh;overflow-y:auto;border:2px solid #6e4b2a;border-radius:16px;padding:12px;font-size:14px"></div>
+<script>
+(() => {
+  const box = document.getElementById('rank-box');
+  let pid = localStorage.getItem('namson-pid');
+  if (!pid) { pid = crypto.randomUUID(); localStorage.setItem('namson-pid', pid); }
+  async function send() {
+    if (!state.initialized) return;
+    const regions = Object.values(state.regions).filter(r => r.owner === 'Tự do').length;
+    const days = ((state.year - 249) * 48 + (state.month - 1) * 4 + state.week - 1) * 7 + state.day;
+    await fetch('/api/rank', { method: 'POST', body: JSON.stringify({ pid, name: state.name, regions, days }) });
+  }
+  document.getElementById('rank-open').onclick = async () => {
+    box.hidden = !box.hidden;
+    if (box.hidden) return;
+    box.textContent = 'Đang tải…';
+    try {
+      await send();
+      const res = await fetch('/api/rank');
+      const rows = await res.json();
+      box.replaceChildren(...rows.map((r, i) => {
+        const line = document.createElement('div');
+        line.textContent = `${i + 1}. ${r.name}: ${r.regions}/60 vùng, ${r.days} ngày`;
+        return line;
+      }));
+      if (!rows.length) box.textContent = 'Chưa có ai trên bảng.';
+    } catch { box.textContent = 'Bảng xếp hạng chưa kết nối được.'; }
+  };
+  setInterval(() => send().catch(() => {}), 60000);
+})();
+</script>
 </body>
 </html>
