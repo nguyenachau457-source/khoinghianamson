@@ -138,7 +138,12 @@
         </div>
 
         <div class="rounded-xl border border-[#c9b086] bg-[#fffaf0] p-3 text-center">
-          <svg id="hero-portrait" viewBox="0 0 120 120" class="mx-auto h-24 w-24"></svg>
+          <div id="hero-avatar-wrap" class="group relative mx-auto h-24 w-24">
+            <svg id="hero-portrait" viewBox="0 0 120 120" class="h-24 w-24"></svg>
+            <img id="hero-avatar-image" class="hidden absolute inset-0 h-24 w-24 rounded-full border-2 border-[#6e4b2a] object-cover" alt="Ảnh đại diện thủ lĩnh">
+            <button id="hero-avatar-edit" type="button" title="Đổi ảnh đại diện" class="absolute bottom-0 right-0 rounded-full border border-white bg-[#8f2419] px-2 py-1 text-xs text-white opacity-0 shadow group-hover:opacity-100 focus:opacity-100">✎</button>
+            <input id="hero-avatar-file" type="file" accept="image/png,image/jpeg,image/webp" class="hidden">
+          </div>
           <div id="hero-name" class="mt-1 text-base font-extrabold">Thủ lĩnh</div>
           <div id="hero-gender" class="text-xs text-[#6e4b2a]">Giới tính: Nam</div>
         </div>
@@ -159,6 +164,10 @@
           <div class="rounded-xl border border-[#c9b086] bg-white/75 p-2.5">
             <div class="text-[#6e4b2a]">Ngân lượng</div>
             <div id="stat-gold" class="text-lg font-extrabold text-amber-800">20</div>
+          </div>
+          <div class="rounded-xl border border-[#c9b086] bg-white/75 p-2.5">
+            <div class="text-[#6e4b2a]">Xu</div>
+            <div id="stat-coins" class="text-lg font-extrabold text-amber-800">0.0</div>
           </div>
           <div class="rounded-xl border border-[#c9b086] bg-white/75 p-2.5">
             <div class="text-[#6e4b2a]">Tinh thần</div>
@@ -258,15 +267,20 @@
           <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#5b3d22]">Chiêu mộ & Đối thoại</h2>
           <span id="npc-trust" class="rounded-full bg-amber-900/15 px-2.5 py-0.5 text-xs font-bold">Tin tưởng 10/50</span>
         </div>
-        <div id="npc-tabs" class="mt-2 flex gap-1.5 overflow-x-auto pb-1"></div>
+        <div class="mt-2 grid grid-cols-4 gap-1"><button class="hub-tab rounded-lg bg-[#8f2419] px-1 py-2 text-[10px] font-bold text-white" data-panel="npc-panel">NPC</button><button class="hub-tab rounded-lg bg-white/80 px-1 py-2 text-[10px] font-bold" data-panel="online-panel">Chat Online</button><button class="hub-tab rounded-lg bg-white/80 px-1 py-2 text-[10px] font-bold" data-panel="rank-panel">Xếp hạng</button><button class="hub-tab rounded-lg bg-white/80 px-1 py-2 text-[10px] font-bold" data-panel="shop-panel">Cửa hàng</button></div><div id="npc-panel" class="hub-panel flex min-h-0 flex-1 flex-col"><div id="npc-tabs" class="mt-2 flex gap-1.5 overflow-x-auto pb-1"></div>
         <div id="npc-card" class="mt-2 rounded-xl border border-[#c9b086] bg-[#fffaf0] p-2.5 text-xs"></div>
         <div id="invite-chips" class="mt-2 flex flex-wrap gap-1"></div>
         <div id="invite-history" class="mt-1.5 rounded-lg border border-[#dcc7a1] bg-[#fdf6e7] px-2 py-1 text-[11px] text-[#5b3d22]"></div>
         <div id="chat-box" class="mt-2 flex-1 space-y-2 overflow-y-auto rounded-xl border border-[#c9b086] bg-white/80 p-2.5 text-xs" style="min-height: 220px; max-height: 340px;"></div>
         <div class="mt-2 flex gap-1.5">
-          <input id="chat-input" type="text" placeholder="Gõ lời mời hoặc 'giới thiệu bạn'..." class="flex-1 rounded-xl border border-[#8c6239] bg-white px-3 py-2 text-xs" />
+          <input id="chat-input" type="text" placeholder="Gõ lời mời chiêu mộ..." class="flex-1 rounded-xl border border-[#8c6239] bg-white px-3 py-2 text-xs" />
           <button id="btn-send-chat" class="rounded-xl bg-[#8f2419] px-3 py-2 text-xs font-extrabold text-white">Gửi</button>
         </div>
+      </div>
+        <div id="online-panel" class="hub-panel hidden flex min-h-0 flex-1 flex-col"><p class="mt-2 text-[10px] text-[#6e4b2a]">Không gửi tên thật, trường lớp, số điện thoại hay mật khẩu.</p><div id="online-chat-list" class="mt-2 flex-1 overflow-y-auto rounded-xl border border-[#c9b086] bg-white/80 p-2 text-xs" style="min-height:260px;max-height:420px"></div><input id="online-chat-input" maxlength="200" placeholder="Nhắn tin rồi nhấn Enter" class="mt-2 w-full rounded-xl border border-[#8c6239] bg-white px-3 py-2 text-xs"></div>
+        <div id="rank-panel" class="hub-panel hidden flex-1"><p class="mt-2 text-xs text-[#6e4b2a]">Xếp hạng theo số xu hiện có.</p><button id="rank-refresh" class="mt-2 rounded-lg bg-[#2f6f44] px-3 py-2 text-xs font-bold text-white">Cập nhật bảng</button><div id="rank-list" class="mt-2 space-y-1 rounded-xl border border-[#c9b086] bg-white/80 p-2 text-xs"></div></div>
+        <div id="shop-panel" class="hub-panel hidden flex-1"><div class="mt-2 rounded-xl border border-[#c9b086] bg-white/80 p-2 text-xs"><div class="font-extrabold">Số xu: <span id="shop-coins">0.0</span></div>
+          <div class="mt-2 flex gap-2"><button id="shop-tab-gear" class="rounded-lg bg-[#8f2419] px-3 py-1.5 text-[10px] font-bold text-white">Trang bị</button><button id="shop-tab-flags" class="rounded-lg bg-white px-3 py-1.5 text-[10px] font-bold">Cờ hiệu</button></div><label class="mt-2 block">Số lính trang bị (để trống = tất cả)</label><input id="shop-quantity" type="number" min="1" placeholder="Tất cả quân" class="mt-1 w-full rounded-lg border border-[#8c6239] bg-white px-2 py-1.5"><div id="shop-gear-content"><div id="shop-items" class="mt-2 space-y-2"></div><p class="mt-2 text-[10px] text-[#6e4b2a]">Áo giáp sắt: 1 xu/lính • Quần sắt: 1 xu/lính • Mũ sắt: 1 xu/lính • Vũ khí: 2 xu/lính.</p></div><div id="shop-flags-content" class="mt-2 hidden"><p class="text-[10px] text-[#6e4b2a]">50 cờ hiệu • Mỗi cờ 1 xu • Chọn một cờ để lính cầm khi xuất quân.</p><div id="flag-grid" class="mt-2 grid grid-cols-5 gap-1.5"></div><p id="selected-flag-label" class="mt-2 font-bold"></p></div></div></div>
       </section>
     </main>
   </div>
@@ -362,7 +376,11 @@
       { id: 'tran_van', name: 'Trần Văn Sĩ', role: 'Mưu sĩ', power: 18, trust: 15, joined: false, referred: false, invites: [], messages: [{ from: 'npc', text: 'Khởi nghĩa cần danh nghĩa và lương thảo đầy đủ.' }] }
     ];
 
-    function createInitialState() {
+const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18','#263238','#9b315b','#315f62','#5c542b'];
+    const FLAG_SYMBOLS = ['★','⚔','龍','☀','◆'];
+    function flagDesigns(){return Array.from({length:50},(_,i)=>({id:i,color:FLAG_COLORS[i%FLAG_COLORS.length],symbol:FLAG_SYMBOLS[Math.floor(i/10)],name:'Cờ hiệu '+(i+1)}));}
+
+        function createInitialState() {
       const regions = {};
       TIER_REGIONS.forEach(r => {
         regions[r.key] = { owner: r.owner, garrison: r.base };
@@ -380,6 +398,11 @@
         reputation: 2,
         food: 60,
         gold: 20,
+        coins: 0,
+        equipment: { armor: 0, pants: 0, helmet: 0, weapon: 0 },
+        flagsOwned: [],
+        selectedFlag: null,
+        avatarData: '',
         morale: 80,
         foragedThisWeek: false,
         selectedRegion: 'ai_chau',
@@ -441,7 +464,7 @@
         const raw = localStorage.getItem(SAVE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        state = { ...createInitialState(), ...parsed, regions: { ...createInitialState().regions, ...(parsed.regions || {}) } };
+        state = { ...createInitialState(), ...parsed, equipment: { ...createInitialState().equipment, ...(parsed.equipment || {}) }, flagsOwned: Array.isArray(parsed.flagsOwned) ? parsed.flagsOwned : [], selectedFlag: Number.isInteger(parsed.selectedFlag) && (parsed.flagsOwned || []).includes(parsed.selectedFlag) ? parsed.selectedFlag : null, avatarData: typeof parsed.avatarData === 'string' ? parsed.avatarData : '', regions: { ...createInitialState().regions, ...(parsed.regions || {}) } };
       } catch (_) {}
     }
 
@@ -557,7 +580,11 @@
       const rank = getRank();
       const isFemale = state.gender === 'Nữ';
       const robeColor = rank === 'Hoàng Đế Đại Việt' ? '#c93b2b' : rank === 'Vương' ? '#9e2f24' : rank === 'Nghĩa quân Tướng' ? '#2f6f44' : '#8c6239';
-      document.getElementById('hero-portrait').innerHTML = `
+      const avatar = document.getElementById('hero-avatar-image');
+      const portrait = document.getElementById('hero-portrait');
+      if (state.avatarData) { avatar.src = state.avatarData; avatar.classList.remove('hidden'); portrait.classList.add('invisible'); }
+      else { avatar.removeAttribute('src'); avatar.classList.add('hidden'); portrait.classList.remove('invisible'); }
+      portrait.innerHTML = `
         <circle cx="60" cy="60" r="56" fill="#f2e2c4" stroke="#6e4b2a" stroke-width="3" />
         <path d="M24,108 Q60,82 96,108 Z" fill="${robeColor}" />
         <circle cx="60" cy="52" r="21" fill="#f3c7a1" stroke="#4a2b14" stroke-width="2" />
@@ -580,6 +607,7 @@
       document.getElementById('stat-rep').textContent = `${state.reputation}%`;
       document.getElementById('stat-food').textContent = state.food;
       document.getElementById('stat-gold').textContent = state.gold;
+      document.getElementById('stat-coins').textContent = Number(state.coins || 0).toFixed(1);
       document.getElementById('stat-morale').textContent = `${state.morale}%`;
 
       const freeCount = Object.values(state.regions).filter(r => r.owner === 'Tự do').length;
@@ -696,8 +724,7 @@
       const quickInvites = [
         'Mời khởi nghĩa',
         'Hứa lương thực hậu hĩnh',
-        'Hứa ngân lượng trọng thưởng',
-        'Giới thiệu bạn'
+        'Hứa ngân lượng trọng thưởng'
       ];
       const chipsEl = document.getElementById('invite-chips');
       chipsEl.innerHTML = quickInvites.map(label => `
@@ -736,27 +763,10 @@
       const low = text.toLowerCase();
       const needFood = low.includes('lương') && !low.includes('ngân');
       const needGold = !needFood && (low.includes('ngân') || low.includes('tiền') || low.includes('thưởng'));
-      if (npc.joined && !low.includes('giới thiệu')) {
+      if (npc.joined) {
         npc.messages.push({ from: 'npc', text: 'Ta đã là người của nghĩa quân rồi!' });
       } else if ((needFood && state.food < 15) || (needGold && state.gold < 10)) {
         npc.messages.push({ from: 'npc', text: 'Ngươi chưa đủ của để hứa với ta đâu.' });
-      } else if (low.includes('giới thiệu') && !npc.referred) {
-        npc.referred = true;
-        npc.invites.push('Giới thiệu bạn');
-        const newId = `friend_${Date.now()}`;
-        state.npcs.push({
-          id: newId,
-          name: 'Lê Nghĩa Sĩ',
-          role: 'Hào kiệt',
-          power: 24,
-          trust: 25,
-          joined: false,
-          referred: true,
-          invites: [],
-          messages: [{ from: 'npc', text: 'Nghe danh ngươi qua lời giới thiệu, ta sẵn sàng lắng nghe.' }]
-        });
-        npc.trust = Math.min(50, npc.trust + 10);
-        npc.messages.push({ from: 'npc', text: 'Ta đã giới thiệu Lê Nghĩa Sĩ cho ngươi! (Tin tưởng +10)' });
       } else {
         let trustGain = 8;
         let inviteTag = 'Lời mời khởi nghĩa';
@@ -775,6 +785,7 @@
         if (!npc.joined && npc.trust >= 35) {
           npc.joined = true;
           state.troops += npc.power;
+          state.coins = Number((Number(state.coins || 0) + npc.power * 0.1).toFixed(1));
           state.reputation = state.reputation + 5;
           syncFreeRegionTroops();
           npc.messages.push({ from: 'npc', text: `Đại nghĩa cảm động! Ta gia nhập nghĩa quân (+${npc.power} binh lực, +5% uy danh).` });
@@ -808,8 +819,17 @@
       shell.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       playSFX('horn');
 
-      const army = (color, i) => `<circle r="11" fill="${color}" stroke="#fff6e5" stroke-width="3"/>` +
-        (i % 4 === 0 ? `<path d="M0,-10 V-44 L26,-36 L0,-28" fill="${color}" stroke="#ffe07d" stroke-width="3"/>` : '');
+      const flags = flagDesigns();
+      const army = (color, i, flag) => {
+        const banner = i === 0 ? `<path d="M0,-25 V-78" stroke="#4b3420" stroke-width="3"/><path d="M2,-77 L32,-69 L2,-60 Z" fill="${flag?.color || '#b92b1e'}" stroke="#ffe7b3" stroke-width="1.5"/><text x="12" y="-66" text-anchor="middle" font-size="8" fill="#fff">${flag?.symbol || '★'}</text>` : '';
+        return `<g>
+          <circle cx="0" cy="-29" r="7" fill="#f0c59d" stroke="#4a2b14" stroke-width="1.5"/>
+          <path d="M-8,-20 Q0,-25 8,-20 L10,-2 L-10,-2 Z" fill="${color}" stroke="#fff6e5" stroke-width="1.5"/>
+          <path d="M-7,-17 L-15,-7 M7,-17 L15,-7" stroke="#f0c59d" stroke-width="4" stroke-linecap="round"/>
+          <path d="M-5,-2 L-8,12 M5,-2 L8,12" stroke="#4b3420" stroke-width="4" stroke-linecap="round"/>
+          ${banner}
+        </g>`;
+      };
       const offset = i => ({ x: (i % 4) * 26 - 39, y: Math.floor(i / 4) * 24 - 24 });
       const mine = '#2f8f4e', foe = '#b92b1e';
       const start = performance.now();
@@ -825,8 +845,9 @@
           const jitter = t > 1600 ? Math.sin(t / 45 + i * 2) * 14 : 0;
           const x = from.x + (to.x - 45 - from.x) * p + o.x + jitter;
           const y = from.y + (to.y - from.y) * p + o.y - Math.abs(Math.sin(t / 90 + i)) * 7;
-          html += `<g transform="translate(${x},${y})">${army(defend ? foe : mine, i)}</g>`;
-          html += `<g transform="translate(${to.x + 60 + o.x - jitter},${to.y + o.y})">${army(defend ? mine : foe, i)}</g>`;
+          const playerFlag = Number.isInteger(state.selectedFlag) ? flags[state.selectedFlag] : { color: '#8c6239', symbol: '⚑' };
+          html += `<g transform="translate(${x},${y})">${army(defend ? foe : mine, i, defend ? flags[0] : playerFlag)}</g>`;
+          html += `<g transform="translate(${to.x + 60 + o.x - jitter},${to.y + o.y})">${army(defend ? mine : foe, i, defend ? playerFlag : flags[0])}</g>`;
         }
         if (t > 1600) {
           if (!clashed) { clashed = true; shell.classList.add('shake'); playSFX('clash'); }
@@ -868,6 +889,12 @@
       requestAnimationFrame(frame);
     }
 
+    function trimEquipmentToTroops() {
+      for (const key of Object.keys(state.equipment || {})) {
+        state.equipment[key] = Math.min(Number(state.equipment[key] || 0), Math.max(0, state.troops));
+      }
+    }
+
     function attackSelected() {
       if (battleKey) return;
       const selMeta = TIER_REGIONS.find(r => r.key === state.selectedRegion) || TIER_REGIONS[0];
@@ -877,10 +904,14 @@
 
       const sentTroops = Math.max(1, Math.round(state.troops * 0.75));
       const enemyBefore = reg.garrison;
+      const gear = state.equipment || {};
+      const equippedPower = (Number(gear.armor || 0) + Number(gear.pants || 0) + Number(gear.helmet || 0)) / Math.max(1, state.troops) * 0.12 + Number(gear.weapon || 0) / Math.max(1, state.troops) * 0.28;
+      const attackPower = sentTroops * (1 + Math.min(0.9, equippedPower));
 
-      if (sentTroops >= enemyBefore) {
-        const playerLoss = Math.max(1, Math.round(sentTroops * 0.25));
+      if (attackPower >= enemyBefore) {
+        const playerLoss = Math.max(1, Math.round(sentTroops * (0.25 - Math.min(0.12, equippedPower * 0.08))));
         state.troops = Math.max(1, state.troops - playerLoss);
+        trimEquipmentToTroops();
         reg.owner = 'Tự do';
         state.reputation = state.reputation + 6;
         syncFreeRegionTroops();
@@ -888,9 +919,10 @@
         addLog(`Đại thắng tại ${selMeta.name}! Giải phóng lãnh thổ (tổn thất ${playerLoss} quân).`);
       } else {
         const enemyLoss = Math.min(enemyBefore - 1, Math.max(10, Math.round(sentTroops * 0.85)));
-        const playerLoss = Math.max(1, Math.round(sentTroops * 0.45));
+        const playerLoss = Math.max(1, Math.round(sentTroops * (0.45 - Math.min(0.15, equippedPower * 0.08))));
         reg.garrison = Math.max(1, enemyBefore - enemyLoss);
         state.troops = Math.max(1, state.troops - playerLoss);
+        trimEquipmentToTroops();
 
         let reinforceNote = '';
         if (Math.random() < 0.3) {
@@ -920,6 +952,7 @@
 
       const dailyRecruits = dailyCount();
       state.troops += dailyRecruits;
+      state.coins = Number((Number(state.coins || 0) + dailyRecruits * 0.1).toFixed(1));
       syncFreeRegionTroops();
 
       let weekTurned = false;
@@ -951,6 +984,7 @@
       if ((state.hornCooldownDays || 0) > 0) return;
       const bonusTroops = 45 + Math.floor(Math.random() * 46) + Math.round(state.reputation * 0.8);
       state.troops += bonusTroops;
+      state.coins = Number((Number(state.coins || 0) + bonusTroops * 0.1).toFixed(1));
       state.reputation = state.reputation + 4;
       state.hornCooldownDays = 5;
       syncFreeRegionTroops();
@@ -981,6 +1015,7 @@
       const freeNow = Object.values(state.regions).filter(r => r.owner === 'Tự do').length;
       const recruits = fromDayCycle ? 5 + freeNow * 3 : 0;
       state.troops += recruits;
+      state.coins = Number((Number(state.coins || 0) + recruits * 0.1).toFixed(1));
       if (fromDayCycle) state.reputation = state.reputation + (state.reputation >= 10 ? 2 : 1);
       syncFreeRegionTroops();
 
@@ -1037,7 +1072,7 @@
     document.getElementById('btn-next-week').onclick = () => advanceWeek(false);
     document.getElementById('btn-train').onclick = () => {
       if (state.gold < 8 || state.food < 8) return (addLog('Không đủ ngân lượng/lương thực để luyện quân.'), renderAll());
-      state.gold -= 8; state.food -= 8; state.troops += 18;
+      state.gold -= 8; state.food -= 8; state.troops += 18; state.coins = Number((Number(state.coins || 0) + 1.8).toFixed(1));
       syncFreeRegionTroops();
       addLog('Luyện quân thành công (+18 binh lực).');
       renderAll(); saveGame('Đã lưu luyện quân');
@@ -1145,78 +1180,43 @@
       s.classList.add('grid');
     }
   </script>
-<button id="chat-open" style="position:fixed;right:16px;bottom:16px;z-index:9000;background:#8f2419;color:#fff;border-radius:99px;padding:12px 18px;font-weight:800">💬 Phòng chat</button>
-<div id="chat-box" class="parchment" hidden style="position:fixed;right:16px;bottom:72px;z-index:9000;width:min(340px,calc(100vw - 32px));border:2px solid #6e4b2a;border-radius:16px;padding:10px">
-  <div style="font-size:12px;color:#8f2419">Đừng gửi tên thật, trường lớp, số điện thoại hay mật khẩu.</div>
-  <div id="chat-list" style="height:260px;overflow-y:auto;font-size:14px;margin:8px 0"></div>
-  <input id="chat-text" maxlength="200" placeholder="Nhắn gì đó rồi bấm Enter" style="width:100%;border:1px solid #8c6239;border-radius:10px;padding:8px">
-</div>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
   const admin = location.hash === '#admin' ? prompt('Mật khẩu quản trị') : null;
-  async function load() {
-    if ($('chat-box').hidden) return;
-    const list = $('chat-list');
-    try {
-      const rows = await (await fetch('/api/chat')).json();
-      const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
-      list.replaceChildren(...rows.map(m => {
-        const line = document.createElement('div');
-        line.textContent = m.name + ': ' + m.text;
-        if (admin) {
-          const del = document.createElement('button');
-          del.textContent = ' ✕';
-          del.onclick = async () => { await fetch('/api/chat?id=' + m.id, { method: 'DELETE', headers: { 'x-admin': admin } }); load(); };
-          line.append(del);
-        }
-        return line;
-      }));
-      if (atEnd) list.scrollTop = list.scrollHeight;
+  let currentPanel = 'npc-panel';
+  function switchPanel(id) {
+    currentPanel = id;
+    document.querySelectorAll('.hub-panel').forEach(p => p.classList.toggle('hidden', p.id !== id));
+    document.querySelectorAll('.hub-tab').forEach(b => { const on = b.dataset.panel === id; b.className = 'hub-tab rounded-lg px-1 py-2 text-[10px] font-bold ' + (on ? 'bg-[#8f2419] text-white' : 'bg-white/80 text-[#24160c]'); });
+    if (id === 'online-panel') loadChat(); if (id === 'rank-panel') loadRank(); if (id === 'shop-panel') renderShop();
+  }
+  document.querySelectorAll('.hub-tab').forEach(b => b.onclick = () => switchPanel(b.dataset.panel));
+  async function loadChat() {
+    const list = $('online-chat-list'); if (!list || currentPanel !== 'online-panel') return;
+    try { const rows = await (await fetch('/api/chat')).json(); const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+      list.replaceChildren(...rows.map(m => { const line = document.createElement('div'); line.className = 'mb-1 rounded-lg bg-[#f4e5c6] p-2'; line.textContent = m.name + ': ' + m.text;
+        if (admin) { const del = document.createElement('button'); del.textContent = ' ✕'; del.onclick = async () => { await fetch('/api/chat?id=' + m.id, {method:'DELETE',headers:{'x-admin':admin}}); loadChat(); }; line.append(del); } return line; })); if (atEnd) list.scrollTop = list.scrollHeight;
     } catch { list.textContent = 'Phòng chat chưa kết nối được.'; }
   }
-  $('chat-open').onclick = () => { $('chat-box').hidden = !$('chat-box').hidden; load(); };
-  $('chat-text').onkeydown = async e => {
-    if (e.key !== 'Enter' || e.isComposing) return;
-    const input = e.target, text = input.value.trim();
-    if (!text) return;
-    const res = await fetch('/api/chat', { method: 'POST', body: JSON.stringify({ name: state.name, text }) }).catch(() => null);
-    if (res && res.ok) { input.value = ''; load(); }
-    else input.placeholder = 'Chưa gửi được, thử lại sau vài giây';
-  };
-  setInterval(load, 4000);
-})();
-</script>
-<button id="rank-open" style="position:fixed;left:16px;bottom:16px;z-index:9000;background:#2f6f44;color:#fff;border-radius:99px;padding:12px 18px;font-weight:800">🏆 Xếp hạng</button>
-<div id="rank-box" class="parchment" hidden style="position:fixed;left:16px;bottom:72px;z-index:9000;width:min(320px,calc(100vw - 32px));max-height:60vh;overflow-y:auto;border:2px solid #6e4b2a;border-radius:16px;padding:12px;font-size:14px"></div>
-<script>
-(() => {
-  const box = document.getElementById('rank-box');
-  let pid = localStorage.getItem('namson-pid');
-  if (!pid) { pid = crypto.randomUUID(); localStorage.setItem('namson-pid', pid); }
-  async function send() {
-    if (!state.initialized) return;
-    const regions = Object.values(state.regions).filter(r => r.owner === 'Tự do').length;
-    const days = ((state.year - 249) * 48 + (state.month - 1) * 4 + state.week - 1) * 7 + state.day;
-    await fetch('/api/rank', { method: 'POST', body: JSON.stringify({ pid, name: state.name, regions, days }) });
-  }
-  document.getElementById('rank-open').onclick = async () => {
-    box.hidden = !box.hidden;
-    if (box.hidden) return;
-    box.textContent = 'Đang tải…';
-    try {
-      await send();
-      const res = await fetch('/api/rank');
-      const rows = await res.json();
-      box.replaceChildren(...rows.map((r, i) => {
-        const line = document.createElement('div');
-        line.textContent = `${i + 1}. ${r.name}: ${r.regions}/60 vùng, ${r.days} ngày`;
-        return line;
-      }));
-      if (!rows.length) box.textContent = 'Chưa có ai trên bảng.';
-    } catch { box.textContent = 'Bảng xếp hạng chưa kết nối được.'; }
-  };
-  setInterval(() => send().catch(() => {}), 60000);
+  $('online-chat-input').onkeydown = async e => { if (e.key !== 'Enter' || e.isComposing) return; const input=e.target, text=input.value.trim(); if(!text)return;
+    const res=await fetch('/api/chat',{method:'POST',body:JSON.stringify({name:state.name,text})}).catch(()=>null); if(res&&res.ok){input.value='';loadChat();}else input.placeholder='Chưa gửi được, thử lại sau vài giây'; };
+  async function sendRank() { if(!state.initialized)return; let pid=localStorage.getItem("namson-pid"); if(!pid){pid=crypto.randomUUID();localStorage.setItem("namson-pid",pid);} await fetch("/api/rank",{method:"POST",body:JSON.stringify({pid,name:state.name,coins:Number(state.coins||0)})}); }
+  async function loadRank() { const box=$('rank-list'); box.textContent='Đang tải…'; try { await sendRank(); const rows=await(await fetch('/api/rank')).json(); box.replaceChildren(...rows.map((r,i)=>{const line=document.createElement('div');line.className='rounded-lg bg-[#f4e5c6] p-2';line.textContent=(i+1)+'. '+r.name+' — '+Number(r.coins||0).toFixed(1)+' xu';return line;}));if(!rows.length)box.textContent='Chưa có ai trên bảng.';}catch{box.textContent='Bảng xếp hạng chưa kết nối được.';} }
+  $('rank-refresh').onclick=loadRank;
+  const products=[['armor','Áo giáp sắt',1],['pants','Quần sắt',1],['helmet','Mũ sắt',1],['weapon','Vũ khí',2]];
+    let shopCategory='gear';
+  function switchShopCategory(which){shopCategory=which;$('shop-gear-content').classList.toggle('hidden',which!=='gear');$('shop-flags-content').classList.toggle('hidden',which!=='flags');$('shop-tab-gear').className='rounded-lg px-3 py-1.5 text-[10px] font-bold '+(which==='gear'?'bg-[#8f2419] text-white':'bg-white');$('shop-tab-flags').className='rounded-lg px-3 py-1.5 text-[10px] font-bold '+(which==='flags'?'bg-[#8f2419] text-white':'bg-white');if(which==='flags')renderFlags();}
+  $('shop-tab-gear').onclick=()=>switchShopCategory('gear');$('shop-tab-flags').onclick=()=>switchShopCategory('flags');
+  function renderFlags(){const grid=$('flag-grid');if(!grid)return;const owned=new Set(state.flagsOwned||[]);grid.replaceChildren(...flagDesigns().map(flag=>{const cell=document.createElement('div');cell.className='rounded-lg border p-1 text-center '+(Number(state.selectedFlag)===flag.id?'border-amber-700 bg-amber-100':'border-[#dcc7a1] bg-white');const preview=document.createElement('div');preview.style.cssText='height:34px;display:grid;place-items:center;background:'+flag.color+';color:white;border:2px solid #e9d5b0;border-radius:5px;font-size:18px';preview.textContent=flag.symbol;const label=document.createElement('div');label.className='mt-1 text-[9px]';label.textContent=String(flag.id+1);const btn=document.createElement('button');btn.className='mt-1 w-full rounded bg-[#8f2419] px-1 py-1 text-[9px] font-bold text-white';btn.textContent=Number(state.selectedFlag)===flag.id?'Đang chọn':owned.has(flag.id)?'Chọn':'Mua 1 xu';btn.onclick=()=>{if(!owned.has(flag.id)){if(Number(state.coins||0)<1){alert('Không đủ 1 xu để mua cờ.');return;}state.coins=Number((state.coins-1).toFixed(1));state.flagsOwned.push(flag.id);}state.selectedFlag=flag.id;saveGame('Đã lưu cờ hiệu');renderAll();renderFlags();};cell.append(preview,label,btn);return cell;}));const chosen=Number.isInteger(state.selectedFlag)?flagDesigns()[state.selectedFlag]:null;$('selected-flag-label').textContent=chosen?'Cờ đang chọn: '+chosen.name:'Chưa chọn cờ riêng (cờ mặc định sẽ được dùng).';}
+
+  function renderShop(){const box=$('shop-items');if(!box)return;box.replaceChildren(...products.map(([key,label,price])=>{const row=document.createElement('div');row.className='flex items-center justify-between gap-2 rounded-lg border border-[#dcc7a1] p-2';const info=document.createElement('span');info.textContent=label+' • '+price+' xu/lính ('+Number(state.equipment?.[key]||0)+' đã trang bị)';const btn=document.createElement('button');btn.className='shrink-0 rounded-lg bg-[#8f2419] px-2 py-1.5 text-[10px] font-bold text-white';btn.textContent='Mua';btn.onclick=()=>buyEquipment(key,price);row.append(info,btn);return row;}));$('shop-coins').textContent=Number(state.coins||0).toFixed(1);}
+  function buyEquipment(key,price){const raw=$('shop-quantity').value.trim();const requested=raw?Math.floor(Number(raw)):state.troops;const have=Number(state.equipment?.[key]||0);const qty=Math.min(Math.max(0,requested),Math.max(0,state.troops-have));const cost=qty*price;if(!Number.isFinite(qty)||qty<1){alert('Số lượng không hợp lệ hoặc quân đã đủ trang bị.');return;}if(Number(state.coins||0)+1e-9<cost){alert('Không đủ xu! Cần '+cost.toFixed(1)+' xu.');return;}state.coins=Number((state.coins-cost).toFixed(1));state.equipment[key]=have+qty;addLog('Đã mua '+qty+' '+key+' cho quân lính, hết '+cost.toFixed(1)+' xu.');saveGame('Đã lưu mua trang bị');renderAll();renderShop();}
+  window.renderShop=renderShop;
+  const avatarButton=$('hero-avatar-edit'),avatarInput=$('hero-avatar-file');
+  avatarButton.onclick=()=>avatarInput.click();
+  avatarInput.onchange=()=>{const file=avatarInput.files?.[0];if(!file)return;if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>1500000){alert('Chọn ảnh PNG/JPG/WEBP nhỏ hơn 1,5 MB.');avatarInput.value='';return;}const reader=new FileReader();reader.onload=()=>{state.avatarData=String(reader.result||'');saveGame('Đã lưu ảnh đại diện');renderAll();};reader.readAsDataURL(file);};
+  setInterval(loadChat,4000); setInterval(()=>{if(currentPanel==='rank-panel')loadRank();else sendRank().catch(()=>{});},30000);
 })();
 </script>
 </body>
