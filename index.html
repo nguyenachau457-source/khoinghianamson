@@ -705,7 +705,7 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
     function dailyFoodNeed() {
       return Number((Math.max(0, Number(state.population) || 0) * 0.003 + Math.max(0, Number(state.troops) || 0) * 0.025).toFixed(1));
     }
-    function foodStorageCapacity() { return 250 + Math.max(1, Number(state.farmLevel) || 1) * 100; }
+    function foodStorageCapacity() { return 250 + Math.max(1, Number(state.farmLevel) || 1) * 100 + Math.max(0,Number(state.buildings?.warehouse||0)-1)*150; }
     function weatherMultiplier(weather = state.weather) {
       return ({ 'Thuận hòa': 1, 'Mưa thuận': 1.2, 'Hạn hán': 0.55, 'Bão lũ': 0.35 })[weather] || 1;
     }
@@ -748,17 +748,19 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
     function changeJob(k,d){if(d>0&&workersFree()<d){alert('Không đủ dân nhàn rỗi.');return;}state.workforce[k]=Math.max(0,(state.workforce[k]||0)+d);renderStatecraft();saveGame('Đã phân công lao động');}
     function economyTick(){
       const w=state.workforce,r=state.resources,b=state.buildings;
-      state.food=Math.min(foodStorageCapacity(),state.food+Math.floor((w.farmer||0)*.035));
-      r.wood+=Math.floor((w.woodcutter||0)*.025*(1+(b.sawmill||0)*.1));
-      r.stone+=Math.floor((w.miner||0)*.018*(1+(b.mine||0)*.1));
-      r.iron+=Math.floor((w.miner||0)*.008);r.copper+=Math.floor((w.miner||0)*.004);
-      r.tools+=Math.floor((w.artisan||0)*.006);
+      state.food=Math.min(foodStorageCapacity(),state.food+Math.floor((w.farmer||0)*.4));
+      r.wood+=Math.floor((w.woodcutter||0)*.5*(1+(b.sawmill||0)*.1));
+      r.stone+=Math.floor((w.miner||0)*.25*(1+(b.mine||0)*.1));
+      r.iron+=Math.floor((w.miner||0)*.1);r.copper+=Math.floor((w.miner||0)*.05);
+      r.tools+=Math.floor((w.artisan||0)*.15);
       const tax=Math.floor((state.population+state.troops)*state.taxRate/100/30);
       state.gold=Number((state.gold+tax).toFixed(2));
       if(state.taxRate>=15)state.stability=Math.max(0,state.stability-.08);
       else if(state.taxRate<=5)state.stability=Math.min(100,state.stability+.04);
+      if((w.guard||0)>0)state.stability=Math.min(100,state.stability+(w.guard*.002));
+      if((b.school||0)>0)state.stability=Math.min(100,state.stability+(b.school*.015));
       if(state.construction&&state.construction.days>0&&(w.builder||0)>0){state.construction.days--;if(!state.construction.days){state.buildings[state.construction.key]=(state.buildings[state.construction.key]||0)+1;addLog('Hoàn thành công trình '+state.construction.name+'.');state.construction=null;}}
-      if(state.siege){const cost=Math.max(1,Math.ceil(state.troops*.015));if(state.food>=cost){state.food-=cost;state.siege.days--;}else state.siege.days=0;if(state.siege.days<=0){if(state.food>=0&&state.siege.days===0)addLog('Cuộc vây thành kết thúc; có thể mở trận đánh quyết định nếu còn đủ lực lượng.');state.siege.ready=true;state.siege=null;}}
+      if(state.siege&&!state.siege.ready){const cost=Math.max(1,Math.ceil(state.troops*.015));if(state.food>=cost){state.food-=cost;state.siege.days--;}else{state.siege.failed=true;state.siege.days=0;}if(state.siege.days<=0){if(state.siege.failed){addLog('Cuộc vây thành thất bại vì thiếu lương thảo.');state.siege=null;}else{state.siege.ready=true;addLog('Vây thành hoàn tất. Có thể mở trận đánh quyết định với lợi thế chuẩn bị.');}}}
       if(state.eventCooldown>0)state.eventCooldown--;
       else if(Math.random()<.025){const evs=[['Mưa lớn kéo dài','Đường lầy, ổn định giảm.',()=>{state.stability=Math.max(0,state.stability-1);state.food=Math.max(0,state.food-3);}],['Mùa màng thuận lợi','Kho lương tăng 12.',()=>{state.food=Math.min(foodStorageCapacity(),state.food+12);}],['Thợ thủ công tìm đến','Nhận thêm 2 công cụ.',()=>{r.tools+=2;}],['Phiên chợ đông vui','Thu thêm 5 ngân lượng.',()=>{state.gold+=5;}],['Dịch bệnh trong vùng','Đời sống bị xáo trộn.',()=>{state.stability=Math.max(0,state.stability-3);state.morale=Math.max(0,state.morale-2);}]];
         const e=evs[Math.floor(Math.random()*evs.length)];e[2]();state.activeEvents.unshift({date:state.day+'/'+state.month+'/'+state.year,name:e[0],desc:e[1]});state.activeEvents=state.activeEvents.slice(0,8);state.eventCooldown=12;addLog('Biến cố giả lập: '+e[0]+'. '+e[1]);}
@@ -783,10 +785,11 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
       document.getElementById('army-composition').textContent='Bộ binh '+state.units.infantry+' • Cung thủ '+state.units.archer+' • Giữ thành '+state.units.guard+' • Tướng '+state.commanders.length+'/5.';
       document.getElementById('army-controls').innerHTML='<button data-train="archer">Huấn luyện 10 cung thủ (2 công cụ)</button><button data-train="guard">Huấn luyện 10 quân giữ thành (2 công cụ)</button>';
       document.getElementById('commander-list').textContent=state.commanders.length?state.commanders.map(c=>c.name+' • '+c.trait+' • +'+c.skill+'%').join(' | '):'Chưa có tướng lĩnh.';
-      document.getElementById('siege-status').textContent=state.siege?'Đang vây thành • còn '+state.siege.days+' ngày.':'Chưa có cuộc vây thành.';
+      document.getElementById('siege-status').textContent=state.siege?(state.siege.ready?'Đã hoàn tất vây thành; lợi thế áp dụng cho vùng mục tiêu.':'Đang vây thành • còn '+state.siege.days+' ngày.'):'Chưa có cuộc vây thành.';
       const names=[['farm','Nền móng nông nghiệp'],['troops','Trăm nghĩa sĩ'],['land','Mở rộng bờ cõi'],['food','Kho lương vững vàng'],['tools','Thợ thủ công'],['wall','Thành lũy đầu tiên'],['school','Truyền dạy chữ nghĩa']];
       document.getElementById('achievement-list').innerHTML=names.map(x=>'<div>'+(state.achievements.includes(x[0])?'🏅':'◻')+' '+x[1]+'</div>').join('');
-      document.getElementById('event-list').innerHTML=(state.activeEvents||[]).map(e=>'<div class="border-b py-1"><b>'+e.name+'</b> • '+e.date+'<div>'+e.desc+'</div></div>').join('')||'Chưa có biến cố.';
+      const facts=[['248 SCN','Khởi nghĩa Bà Triệu bùng nổ tại Giao Châu, chống chính quyền Đông Ngô.'],['249 SCN','Mốc mở đầu giả lập của Nam Sơn; diễn biến trong game không phải sự kiện lịch sử thật.'],['Thời kỳ cổ','Trống đồng Đông Sơn phản ánh kỹ thuật đúc đồng và đời sống văn hóa của cư dân Việt cổ.']];
+      document.getElementById('event-list').innerHTML='<div class="mb-2 font-bold text-[#8f2419]">Biến cố giả lập</div>'+(state.activeEvents||[]).map(e=>'<div class="border-b py-1"><b>'+e.name+'</b> • '+e.date+'<div>'+e.desc+'</div></div>').join('')+'<div class="mt-3 border-t pt-2 font-bold text-[#8f2419]">Góc lịch sử tham khảo</div>'+facts.map(f=>'<div class="border-b py-1"><b>'+f[0]+'</b><div>'+f[1]+'</div></div>').join('');
     }
     const statecraftModal=document.getElementById('statecraft-modal');
     document.getElementById('btn-statecraft').onclick=()=>{renderStatecraft();statecraftModal.classList.add('active');};
@@ -847,7 +850,7 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
     // Mỗi quân mới chiếm một người trong dân số dự trữ; không thể tuyển vô hạn.
     function recruitTroops(requested, costAlreadyPaid = false) {
       const wanted = Math.max(0, Math.floor(Number(requested) || 0));
-      const available = Math.max(0, Math.floor(Number(state.population) || 0));
+      const available = Math.max(0, Math.floor(Number(state.population) || 0) - (typeof workersUsed === 'function' ? workersUsed() : 0));
       const goldPerRecruit = 0.12;
       const foodPerRecruit = 0.08;
       const affordable = costAlreadyPaid ? wanted : Math.min(
@@ -863,6 +866,7 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
       }
       state.population = available - recruited;
       state.troops = Math.max(0, Number(state.troops) || 0) + recruited;
+      state.units.infantry = Math.max(0,Number(state.units.infantry||0)) + recruited;
       state.coins = Number((Number(state.coins || 0) + recruited * 0.1).toFixed(1));
       syncFreeRegionTroops();
       return recruited;
@@ -1384,7 +1388,7 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
       const equippedPower = (Number(gear.armor || 0) + Number(gear.pants || 0) + Number(gear.helmet || 0)) / Math.max(1, state.troops) * 0.12 + Number(gear.weapon || 0) / Math.max(1, state.troops) * 0.28;
       const unitPower=(Number(state.units.archer||0)*.12+Number(state.units.guard||0)*.08)/Math.max(1,state.troops);
       const commanderPower=Math.min(.25,state.commanders.reduce((a,c)=>a+Number(c.skill||0),0)/1000);
-      const siegePower=state.siege&&state.siege.key===selMeta.key?.2:0;
+      const siegePower=state.siege&&state.siege.ready&&state.siege.key===selMeta.key ? .2 : 0;
       const attackPower=sentTroops*(1+Math.min(.9,equippedPower)+unitPower+commanderPower+siegePower);
 
       if (attackPower >= enemyBefore) {
@@ -1422,6 +1426,7 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
         addLog(`Công đánh ${selMeta.name} bất thành (Địch -${enemyLoss}, Ta -${playerLoss}).${reinforceNote}`);
       }
 
+      if(state.siege&&state.siege.key===selMeta.key)state.siege=null;
       renderAll();
       saveGame('Đã lưu giao tranh');
     }
@@ -1523,7 +1528,8 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
 
       state.enemyAlertWeeks -= 1;
       if (state.enemyAlertWeeks <= 0) {
-        const loss = Math.max(1, Math.round(state.troops * 0.15));
+        const wallDefense=Math.min(.5,(Number(state.buildings?.wall||0))*.05);
+        const loss = Math.max(1, Math.round(state.troops * (0.15-wallDefense*.1)));
         flashBattle('ai_chau', loss, 0);
         state.troops = Math.max(1, state.troops - loss);
         trimEquipmentToTroops();
