@@ -741,7 +741,7 @@
       const low = text.toLowerCase();
       const needFood = low.includes('lương') && !low.includes('ngân');
       const needGold = !needFood && (low.includes('ngân') || low.includes('tiền') || low.includes('thưởng'));
-      if (npc.joined && !low.includes('giới thiệu')) {
+      if (npc.joined) {
         npc.messages.push({ from: 'npc', text: 'Ta đã là người của nghĩa quân rồi!' });
       } else if ((needFood && state.food < 15) || (needGold && state.gold < 10)) {
         npc.messages.push({ from: 'npc', text: 'Ngươi chưa đủ của để hứa với ta đâu.' });
