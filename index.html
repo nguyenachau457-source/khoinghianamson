@@ -224,6 +224,16 @@
           <div id="calendar-grid" class="mt-1 grid grid-cols-7 gap-1"></div>
         </div>
 
+        <div class="rounded-xl border border-[#c9b086] bg-[#fffaf0] p-3">
+          <div class="mb-2 text-xs font-extrabold uppercase tracking-wider text-[#5b3d22]">Mục tiêu tân thủ</div>
+          <div class="space-y-2 text-[11px]">
+            <div class="flex items-center justify-between gap-2"><span>Chiêu mộ đủ 50 quân</span><b id="goal-troops" class="rounded bg-amber-100 px-2 py-1 text-amber-900">Chưa đạt</b></div>
+            <div class="flex items-center justify-between gap-2"><span>Giải phóng 2 vùng đất</span><b id="goal-regions" class="rounded bg-amber-100 px-2 py-1 text-amber-900">Chưa đạt</b></div>
+            <div class="flex items-center justify-between gap-2"><span>Tích lũy 5 xu</span><b id="goal-coins" class="rounded bg-amber-100 px-2 py-1 text-amber-900">Chưa đạt</b></div>
+          </div>
+          <p class="mt-2 text-[10px] text-[#6e4b2a]">Đây là các cột mốc giúp người mới làm quen với việc dựng nước.</p>
+        </div>
+
         <div class="space-y-2 pt-1">
           <div class="rounded-xl border border-[#c9b086] bg-[#fffaf0] p-2.5">
             <div class="flex items-center justify-between text-[11px] font-extrabold text-[#4a2b14]">
@@ -808,6 +818,17 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
 
       const freeCount = Object.values(state.regions).filter(r => r.owner === 'Tự do').length;
       document.getElementById('stat-free').textContent = `${freeCount}/${TIER_REGIONS.length}`;
+      const updateGoal = (id, done) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = done ? 'Hoàn thành' : 'Chưa đạt';
+        el.className = done
+          ? 'rounded bg-emerald-100 px-2 py-1 text-emerald-900'
+          : 'rounded bg-amber-100 px-2 py-1 text-amber-900';
+      };
+      updateGoal('goal-troops', Number(state.troops || 0) >= 50);
+      updateGoal('goal-regions', freeCount >= 2);
+      updateGoal('goal-coins', Number(state.coins || 0) >= 5);
 
       const banner = document.getElementById('alert-banner');
       if (state.enemyAlertWeeks <= 2) {
