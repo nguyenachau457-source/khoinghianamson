@@ -63,6 +63,9 @@
     #battle-canvas { display:block; width:100%; height:auto; aspect-ratio:16/9; background:#78945c; }
     #battle-result { position:absolute; inset:0; display:none; place-items:center; background:#120d09a8; padding:20px; }
     #battle-result-card { max-width:420px; width:100%; border:2px solid #b38a50; border-radius:16px; padding:22px; text-align:center; color:#ffe9bd; background:linear-gradient(#49351f,#21170f); }
+    .chronicle-modal { position:fixed; inset:0; z-index:10020; display:none; align-items:center; justify-content:center; padding:14px; background:#000b; }
+    .chronicle-modal.active { display:flex; }
+    #chronicle-entries { max-height:min(68vh,680px); overflow:auto; }
   </style>
 </head>
 <body class="min-h-screen p-2 sm:p-4">
@@ -113,6 +116,15 @@
     </div>
   </div>
 
+  <div id="chronicle-modal" class="chronicle-modal">
+    <div class="parchment w-full max-w-3xl rounded-2xl p-4 sm:p-6">
+      <div class="flex items-center justify-between gap-3"><div><div class="text-xs font-bold uppercase tracking-widest text-[#8f2419]">Tư liệu quốc gia</div><h2 class="text-xl font-extrabold">Đại Nam thực lục • Biên niên sử</h2></div><button id="btn-chronicle-close" class="rounded-lg border border-[#6e4b2a] bg-white/80 px-3 py-1.5 text-sm font-bold">Đóng</button></div>
+      <p class="mt-2 text-xs text-[#6e4b2a]">Ghi chép các sự kiện trong hành trình của quốc gia. Đây là lịch sử giả lập trong ván chơi, không phải tư liệu lịch sử có thật.</p>
+      <div id="chronicle-summary" class="mt-3 rounded-xl border border-[#c9b086] bg-white/70 p-3 text-xs font-bold"></div>
+      <div id="chronicle-entries" class="mt-3 space-y-1 rounded-xl border border-[#c9b086] bg-[#fffaf0] p-3 text-xs text-[#3b2412]"></div>
+    </div>
+  </div>
+
   <div id="guide-modal" class="fixed inset-0 z-[9996] hidden items-center justify-center bg-black/75 p-4">
     <div class="parchment w-full max-w-xl rounded-2xl p-5 sm:p-6">
       <div class="flex items-start justify-between gap-3">
@@ -141,6 +153,7 @@
       <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
         <button id="btn-sound" class="rounded-lg border border-[#6e4b2a] bg-white/80 px-2.5 py-1.5">Âm thanh: Bật</button>
         <button id="btn-guide" class="rounded-lg border border-[#6e4b2a] bg-white/80 px-2.5 py-1.5">📖 Cẩm nang</button>
+        <button id="btn-chronicle" class="rounded-lg border border-[#6e4b2a] bg-white/80 px-2.5 py-1.5">📜 Biên niên sử</button>
         <button id="btn-save" class="rounded-lg bg-[#9c6b21] px-3 py-1.5 text-white">Lưu</button>
         <button id="btn-export" class="rounded-lg border border-[#6e4b2a] bg-white/80 px-2.5 py-1.5">Xuất JSON</button>
         <label class="cursor-pointer rounded-lg border border-[#6e4b2a] bg-white/80 px-2.5 py-1.5">
@@ -237,6 +250,7 @@
             <div><button id="btn-build-housing" class="w-full rounded-lg bg-[#8c6239] px-2 py-2 text-[11px] font-extrabold text-white">🏠 Dựng nhà</button><div id="housing-build-status" class="mt-1 text-[10px] text-[#6e4b2a]">Chưa dựng nhà</div></div>
           </div>
           <p class="mt-2 text-[10px] text-[#6e4b2a]">Ruộng thu hoạch cuối mỗi tháng. Hạn hán, mưa thuận và bão lũ làm thay đổi sản lượng.</p>
+          <div class="mt-2 rounded-lg border border-[#c9b086] bg-amber-50/80 p-2"><div class="text-[10px] font-bold uppercase text-[#8f2419]">Giai đoạn dựng nước</div><b id="nation-stage" class="text-xs">Khởi nghiệp</b><p id="nation-stage-note" class="mt-1 text-[10px] text-[#6e4b2a]">Gây dựng nền móng từ vùng đất đầu tiên.</p></div>
         </div>
 
         <div class="rounded-xl border border-[#c9b086] bg-[#fffaf0] p-3">
@@ -537,7 +551,8 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
         regions,
         npcs: JSON.parse(JSON.stringify(INITIAL_NPCS)),
         activeNpcId: 'hai_vu',
-        logs: ['Năm 249 • Tháng 1 • Tuần 1: Bắt đầu giải phóng vùng nhỏ (Tầng 1) để mở rộng sang vùng lớn & Tam Quốc.']
+        logs: ['Năm 249 • Tháng 1 • Tuần 1: Bắt đầu giải phóng vùng nhỏ (Tầng 1) để mở rộng sang vùng lớn & Tam Quốc.'],
+        chronicleVersion: 1
       };
     }
 
@@ -575,7 +590,7 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
 
     function addLog(msg) {
       state.logs.unshift(`[${state.day || 1}/${state.month}/${state.year} SCN] ${msg}`);
-      state.logs = state.logs.slice(0, 100);
+      state.logs = state.logs.slice(0, 500);
     }
 
     function saveGame(label = 'Đã tự động lưu') {
@@ -593,6 +608,9 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
         const parsed = JSON.parse(raw);
         state = { ...createInitialState(), ...parsed, equipment: { ...createInitialState().equipment, ...(parsed.equipment || {}) }, flagsOwned: Array.isArray(parsed.flagsOwned) ? parsed.flagsOwned : [], selectedFlag: Number.isInteger(parsed.selectedFlag) && (Array.isArray(parsed.flagsOwned) ? parsed.flagsOwned : []).includes(parsed.selectedFlag) ? parsed.selectedFlag : null, avatarData: typeof parsed.avatarData === 'string' ? parsed.avatarData : '', rankAvatarData: typeof parsed.rankAvatarData === 'string' ? parsed.rankAvatarData : '', regions: { ...createInitialState().regions, ...(parsed.regions || {}) } };
         if (!Number.isFinite(Number(parsed.populationGrowth))) state.populationGrowth = 0;
+        if (!Array.isArray(state.logs)) state.logs = [];
+        state.logs = state.logs.slice(0, 500);
+        state.chronicleVersion = 1;
         state.housingCapacity = Math.max(Number(state.housingCapacity) || 300, Number(state.troops || 0) + Number(state.population || 0));
         state.farmLevel = Math.max(1, Math.floor(Number(state.farmLevel) || 2));
         state.farmBuildDays = Math.max(0, Math.floor(Number(state.farmBuildDays) || 0));
@@ -637,6 +655,15 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
       return getNationalBasePopulationCapacity() + Math.max(0, Number(state.populationGrowth) || 0);
     }
 
+    function getNationStage() {
+      const freeCount = Object.values(state.regions || {}).filter(r => r.owner === 'Tự do').length;
+      if (freeCount >= 15) return { name: 'Giai đoạn 5 • Bảo vệ nền độc lập', note: 'Giữ vững lãnh thổ, ổn định dân cư và duy trì hậu cần lâu dài.' };
+      if (freeCount >= 8) return { name: 'Giai đoạn 4 • Củng cố quốc gia', note: 'Hoàn thiện nhà ở, ruộng đất, kho lương và trật tự ở các vùng mới.' };
+      if (freeCount >= 4) return { name: 'Giai đoạn 3 • Mở rộng lãnh thổ', note: 'Cân nhắc sức phòng thủ, địa hình và lương thảo trước mỗi chiến dịch.' };
+      if (Number(state.troops || 0) >= 60 || Number(state.farmLevel || 0) >= 3) return { name: 'Giai đoạn 2 • Tập hợp lực lượng', note: 'Tổ chức nghĩa quân, tăng sản xuất và chuẩn bị nguồn tiếp tế.' };
+      return { name: 'Giai đoạn 1 • Khởi nghiệp', note: 'Gây dựng nền móng từ vùng đất đầu tiên, chăm lo dân sinh trước.' };
+    }
+
     function seasonName(month = state.month) {
       if (month <= 3) return 'Xuân';
       if (month <= 6) return 'Hạ';
@@ -659,8 +686,9 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
     }
     function harvestMonthly() {
       const freeCount = Object.values(state.regions).filter(r => r.owner === 'Tự do').length;
+      const seasonalYield = ({ 'Xuân': 0.9, 'Hạ': 1.15, 'Thu': 1.35, 'Đông': 0.55 })[seasonName()] || 1;
       const base = Math.max(0, Number(state.farmLevel) || 0) * 18 + freeCount * 4;
-      const amount = Math.max(0, Math.round(base * weatherMultiplier()));
+      const amount = Math.max(0, Math.round(base * weatherMultiplier() * seasonalYield));
       const before = Number(state.food) || 0;
       state.food = Math.min(foodStorageCapacity(), before + amount);
       return { harvest: state.food - before, overflow: Math.max(0, before + amount - foodStorageCapacity()) };
@@ -922,6 +950,9 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
       document.getElementById('stat-housing').textContent = `${(Number(state.population || 0) + Number(state.troops || 0)).toLocaleString('vi-VN')} / ${Number(state.housingCapacity || 0).toLocaleString('vi-VN')}`;
       document.getElementById('stat-stability').textContent = `${Math.round(state.stability || 0)}%`;
       document.getElementById('stat-season').textContent = `${seasonName()} • ${state.weather}`;
+      const stage = getNationStage();
+      document.getElementById('nation-stage').textContent = stage.name;
+      document.getElementById('nation-stage-note').textContent = stage.note;
       document.getElementById('stat-food-flow').textContent = `Tiêu thụ ${dailyFoodNeed().toFixed(1)}/ngày • Thu hoạch theo tháng`;
       document.getElementById('farm-build-status').textContent = state.farmBuildDays > 0 ? `Ruộng mới còn ${state.farmBuildDays} ngày` : 'Chưa xây ruộng';
       document.getElementById('housing-build-status').textContent = state.housingBuildDays > 0 ? `Nhà mới còn ${state.housingBuildDays} ngày` : 'Chưa dựng nhà';
@@ -1416,6 +1447,21 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
       document.getElementById('map-viewport').setAttribute('transform', `translate(${panX},${panY}) scale(${zoom})`);
       document.getElementById('zoom-label').textContent = `${Math.round(zoom * 100)}%`;
     }
+
+    const chronicleModal = document.getElementById('chronicle-modal');
+    function openChronicle() {
+      const entries = document.getElementById('chronicle-entries');
+      const summary = document.getElementById('chronicle-summary');
+      const stage = getNationStage();
+      const regions = Object.values(state.regions || {}).filter(r => r.owner === 'Tự do').length;
+      summary.textContent = `${state.name} • ${stage.name} • ${regions} vùng tự do • ${state.troops} quân • ${Number(state.food || 0).toFixed(1)} lương thực • ${state.year} SCN`;
+      entries.replaceChildren(...(state.logs || []).map(line => { const row = document.createElement('div'); row.className = 'border-b border-[#e6d3b0] py-1.5'; row.textContent = '• ' + line; return row; }));
+      if (!(state.logs || []).length) entries.textContent = 'Chưa có ghi chép.';
+      chronicleModal.classList.add('active');
+    }
+    document.getElementById('btn-chronicle').onclick = openChronicle;
+    document.getElementById('btn-chronicle-close').onclick = () => chronicleModal.classList.remove('active');
+    chronicleModal.addEventListener('click', e => { if (e.target === chronicleModal) chronicleModal.classList.remove('active'); });
 
     const guideModal = document.getElementById('guide-modal');
     document.getElementById('btn-guide').onclick = () => {
