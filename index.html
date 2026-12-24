@@ -187,6 +187,7 @@
           <div class="rounded-xl border border-[#c9b086] bg-white/75 p-2.5">
             <div class="text-[#6e4b2a]">Dân dự trữ</div>
             <div id="stat-population" class="text-lg font-extrabold">225</div>
+            <div id="stat-pop-growth" class="text-[10px] font-bold text-emerald-800">+1 dân/ngày</div>
           </div>
           <div class="rounded-xl border border-[#c9b086] bg-white/75 p-2.5">
             <div class="text-[#6e4b2a]">Giới hạn quân</div>
@@ -469,6 +470,7 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
         hornCooldownDays: 0,
         troops: 25,
         population: 225,
+        populationGrowth: 0,
         reputation: 2,
         food: 60,
         gold: 20,
@@ -540,6 +542,7 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
         if (!raw) return;
         const parsed = JSON.parse(raw);
         state = { ...createInitialState(), ...parsed, equipment: { ...createInitialState().equipment, ...(parsed.equipment || {}) }, flagsOwned: Array.isArray(parsed.flagsOwned) ? parsed.flagsOwned : [], selectedFlag: Number.isInteger(parsed.selectedFlag) && (Array.isArray(parsed.flagsOwned) ? parsed.flagsOwned : []).includes(parsed.selectedFlag) ? parsed.selectedFlag : null, avatarData: typeof parsed.avatarData === 'string' ? parsed.avatarData : '', rankAvatarData: typeof parsed.rankAvatarData === 'string' ? parsed.rankAvatarData : '', regions: { ...createInitialState().regions, ...(parsed.regions || {}) } };
+        if (!Number.isFinite(Number(parsed.populationGrowth))) state.populationGrowth = 0;
         if (!Number.isFinite(Number(parsed.population))) {
           state.population = Math.max(0, getNationalPopulationCapacity() - Number(state.troops || 0));
         }
@@ -567,10 +570,30 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
       return values[region.tier] || 250;
     }
 
-    function getNationalPopulationCapacity() {
+    function getNationalBasePopulationCapacity() {
       return TIER_REGIONS.reduce((total, region) => {
         return total + (state.regions[region.key]?.owner === 'Tự do' ? populationForRegion(region) : 0);
       }, 0);
+    }
+
+    function getNationalPopulationCapacity() {
+      return getNationalBasePopulationCapacity() + Math.max(0, Number(state.populationGrowth) || 0);
+    }
+
+    function dailyPopulationGrowthAmount() {
+      const baseCapacity = getNationalBasePopulationCapacity();
+      const growthLimit = Math.floor(baseCapacity * 0.5);
+      const remaining = Math.max(0, growthLimit - (Number(state.populationGrowth) || 0));
+      if (baseCapacity <= 0 || remaining <= 0) return 0;
+      return Math.min(remaining, Math.max(1, Math.floor(baseCapacity * 0.004)));
+    }
+
+    function growPopulationDaily() {
+      const growth = dailyPopulationGrowthAmount();
+      if (growth <= 0) return 0;
+      state.populationGrowth = Math.max(0, Number(state.populationGrowth) || 0) + growth;
+      state.population = Math.max(0, Number(state.population) || 0) + growth;
+      return growth;
     }
 
     // Mỗi quân mới chiếm một người trong dân số dự trữ; không thể tuyển vô hạn.
@@ -759,6 +782,9 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
       document.getElementById('stat-coins').textContent = Number(state.coins || 0).toFixed(1);
       document.getElementById('stat-morale').textContent = `${state.morale}%`;
       document.getElementById('stat-population').textContent = Math.max(0, Number(state.population) || 0).toLocaleString('vi-VN');
+      document.getElementById('stat-pop-growth').textContent = dailyPopulationGrowthAmount() > 0
+        ? `+${dailyPopulationGrowthAmount().toLocaleString('vi-VN')} dân/ngày`
+        : 'Đã đạt giới hạn tăng dân';
       document.getElementById('stat-army-cap').textContent = getNationalPopulationCapacity().toLocaleString('vi-VN');
       renderCalendar();
 
@@ -1115,6 +1141,7 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
         state.hornCooldownDays = Math.max(0, state.hornCooldownDays - 1);
       }
 
+      const populationGain = growPopulationDaily();
       const dailyWanted = dailyCount();
       const dailyRecruits = recruitTroops(dailyWanted);
 
@@ -1128,8 +1155,8 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
         advanceWeek(true);
       } else {
         addLog(dailyRecruits
-          ? `Sang ngày ${state.day}: +${dailyRecruits}/${dailyWanted} người gia nhập (dân dự trữ còn ${state.population}).`
-          : 'Sang ngày mới nhưng dân dự trữ đã cạn, không thể tuyển thêm quân.');
+          ? `Sang ngày ${state.day}: dân số tăng +${populationGain}, có +${dailyRecruits}/${dailyWanted} người gia nhập (dân dự trữ còn ${state.population}).`
+          : `Sang ngày ${state.day}: dân số tăng +${populationGain}; chưa thể tuyển thêm quân${populationGain ? ' do dân mới tăng sẽ được tính vào lượt sau' : ' vì đã hết dân dự trữ'}.`);
         renderAll();
         if (!fromAuto) saveGame('Đã lưu sang ngày');
       }
