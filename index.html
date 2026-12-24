@@ -361,7 +361,7 @@
         </div>
 
         <div class="rounded-xl border border-[#c9b086] bg-[#fffaf0] p-3">
-          <div class="mb-1 text-xs font-extrabold uppercase tracking-wider text-[#5b3d22]">Nhật ký sử sách</div>
+          <div class="mb-1 text-xs font-extrabold uppercase tracking-wider text-[#5b3d22]">Biên niên sử quốc gia</div>
           <div id="log-list" class="max-h-32 space-y-1 overflow-y-auto text-xs text-[#3b2412]"></div>
         </div>
       </section>
@@ -574,8 +574,8 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
     }
 
     function addLog(msg) {
-      state.logs.unshift(`[Năm ${state.year} • T${state.month} • W${state.week}] ${msg}`);
-      state.logs = state.logs.slice(0, 60);
+      state.logs.unshift(`[${state.day || 1}/${state.month}/${state.year} SCN] ${msg}`);
+      state.logs = state.logs.slice(0, 100);
     }
 
     function saveGame(label = 'Đã tự động lưu') {
@@ -1238,6 +1238,12 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
       if (!reg || reg.owner === 'Tự do' || selMeta.tier > unlockedTier || state.reputation <= 10 || state.troops <= 0) return;
 
       const sentTroops = Math.max(1, Math.round(state.troops * 0.75));
+      const campaignFood = Math.max(3, Math.ceil(sentTroops * 0.08));
+      if (Number(state.food || 0) < campaignFood + dailyFoodNeed() * 2) {
+        addLog(`Chưa thể mở chiến dịch tại ${selMeta.name}: lương thảo không đủ cho quân xuất phát.`);
+        renderAll(); saveGame('Đã lưu tình trạng hậu cần'); return;
+      }
+      state.food = Number((state.food - campaignFood).toFixed(1));
       const enemyBefore = reg.garrison;
       const gear = state.equipment || {};
       const equippedPower = (Number(gear.armor || 0) + Number(gear.pants || 0) + Number(gear.helmet || 0)) / Math.max(1, state.troops) * 0.12 + Number(gear.weapon || 0) / Math.max(1, state.troops) * 0.28;
@@ -1250,6 +1256,9 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
         reg.owner = 'Tự do';
         const newPopulation = populationForRegion(selMeta);
         state.population = Math.max(0, Number(state.population) || 0) + newPopulation;
+        state.housingCapacity = Math.max(Number(state.housingCapacity || 0), Number(state.population || 0) + Number(state.troops || 0));
+        state.farmLevel = Math.min(30, Number(state.farmLevel || 1) + Math.max(1, Math.floor(newPopulation / 500)));
+        state.stability = Math.max(25, Number(state.stability || 0) - 8);
         state.reputation = state.reputation + 6;
         syncFreeRegionTroops();
         flashBattle(selMeta.key, playerLoss, enemyBefore, true);
@@ -1259,6 +1268,8 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
         const playerLoss = Math.max(1, Math.round(sentTroops * (0.45 - Math.min(0.15, equippedPower * 0.08))));
         reg.garrison = Math.max(1, enemyBefore - enemyLoss);
         state.troops = Math.max(1, state.troops - playerLoss);
+        state.morale = Math.max(0, Number(state.morale || 0) - 6);
+        state.stability = Math.max(0, Number(state.stability || 0) - 2);
         trimEquipmentToTroops();
 
         let reinforceNote = '';
