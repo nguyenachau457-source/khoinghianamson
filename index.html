@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Khởi Nghĩa Nam Sơn (249 SCN)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiPjxjaXJjbGUgY3g9IjMyIiBjeT0iMzIiIHI9IjMwIiBmaWxsPSIjOGYyNDE5IiBzdHJva2U9IiNmZmQ4NmIiIHN0cm9rZS13aWR0aD0iMyIvPjxwYXRoIGQ9Ik0xOSAxMnY0MCIgc3Ryb2tlPSIjZmZlOWIwIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yMSAxNWgzMGwtNyAxMCA3IDEwSDIxeiIgZmlsbD0iI2ZmZDg2YiIvPjxwYXRoIGQ9Ik0xMSA1M2wxMi0xNiA4IDEwIDctMTMgMTUgMTlxLTIxIDEyLTQyIDB6IiBmaWxsPSIjMmY2ZjQ0Ii8+PC9zdmc+">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -223,9 +224,9 @@
         </div>
 
         <div id="map-shell" class="map-shell rounded-xl">
-          <svg id="world-map" viewBox="0 0 1720 1060" class="h-[430px] w-full sm:h-[490px]">
+          <svg id="world-map" viewBox="0 0 1720 2200" class="h-[430px] w-full sm:h-[490px]">
             <g id="map-viewport">
-              <rect x="0" y="0" width="1720" height="1060" fill="#f5ead4" />
+              <rect x="0" y="0" width="1720" height="2200" fill="#f5ead4" />
               <path d="M1140,0 Q1320,260 1280,540 T1460,1060 L1720,1060 L1720,0 Z" fill="#9bc0d6" opacity="0.55" />
               <g id="leader-lines-layer"></g>
               <g id="world-regions-layer"></g>
@@ -304,7 +305,55 @@
       { key: 'kinh_chau', name: 'Kinh Châu', tier: 3, owner: 'Nhà Ngô', base: 2650, x: 510, y: 60, w: 440, h: 185 },
       { key: 'duong_chau', name: 'Dương Châu', tier: 3, owner: 'Nhà Ngô', base: 3150, x: 990, y: 70, w: 490, h: 225 },
       { key: 'ich_chau', name: 'Ích Châu (Thục)', tier: 3, owner: 'Thục Hán', base: 2850, x: 90, y: 75, w: 390, h: 250 },
-      { key: 'ung_chau', name: 'Ung Châu (Ngụy)', tier: 3, owner: 'Nhà Ngụy', base: 3400, x: 1260, y: 345, w: 410, h: 280 }
+      { key: 'ung_chau', name: 'Ung Châu (Ngụy)', tier: 3, owner: 'Nhà Ngụy', base: 3400, x: 1260, y: 345, w: 410, h: 280 },
+      { key: 'm0', name: 'Sơn Nam', tier: 4, owner: 'Nhà Ngô', base: 1400, x: 40, y: 1120, w: 190, h: 150 },
+      { key: 'm1', name: 'Hải Đông', tier: 4, owner: 'Nhà Ngô', base: 1460, x: 250, y: 1120, w: 190, h: 150 },
+      { key: 'm2', name: 'Kinh Bắc', tier: 4, owner: 'Nhà Ngô', base: 1520, x: 460, y: 1120, w: 190, h: 150 },
+      { key: 'm3', name: 'Tây Đô', tier: 4, owner: 'Nhà Ngô', base: 1580, x: 670, y: 1120, w: 190, h: 150 },
+      { key: 'm4', name: 'Lạc Việt', tier: 4, owner: 'Nhà Ngô', base: 1640, x: 880, y: 1120, w: 190, h: 150 },
+      { key: 'm5', name: 'Vân Đồn', tier: 4, owner: 'Nhà Ngô', base: 1700, x: 1090, y: 1120, w: 190, h: 150 },
+      { key: 'm6', name: 'Bạch Đằng', tier: 4, owner: 'Nhà Ngô', base: 1760, x: 1300, y: 1120, w: 190, h: 150 },
+      { key: 'm7', name: 'Tản Viên', tier: 4, owner: 'Nhà Ngô', base: 1820, x: 1510, y: 1120, w: 190, h: 150 },
+      { key: 'm8', name: 'Lam Giang', tier: 4, owner: 'Nhà Ngô', base: 1400, x: 40, y: 1300, w: 190, h: 150 },
+      { key: 'm9', name: 'Hồng Hà', tier: 4, owner: 'Nhà Ngô', base: 1460, x: 250, y: 1300, w: 190, h: 150 },
+      { key: 'm10', name: 'Đà Giang', tier: 4, owner: 'Nhà Ngô', base: 1520, x: 460, y: 1300, w: 190, h: 150 },
+      { key: 'm11', name: 'Mã Giang', tier: 4, owner: 'Nhà Ngô', base: 1580, x: 670, y: 1300, w: 190, h: 150 },
+      { key: 'm12', name: 'Ngàn Hống', tier: 4, owner: 'Nhà Ngô', base: 1640, x: 880, y: 1300, w: 190, h: 150 },
+      { key: 'm13', name: 'Hoành Sơn', tier: 4, owner: 'Nhà Ngô', base: 1700, x: 1090, y: 1300, w: 190, h: 150 },
+      { key: 'm14', name: 'Hải Vân', tier: 4, owner: 'Nhà Ngô', base: 1760, x: 1300, y: 1300, w: 190, h: 150 },
+      { key: 'm15', name: 'Thạch Bàn', tier: 4, owner: 'Nhà Ngô', base: 1820, x: 1510, y: 1300, w: 190, h: 150 },
+      { key: 'm16', name: 'Phong Khê', tier: 5, owner: 'Nhà Ngô', base: 2000, x: 40, y: 1480, w: 190, h: 150 },
+      { key: 'm17', name: 'Long Biên', tier: 5, owner: 'Nhà Ngô', base: 2060, x: 250, y: 1480, w: 190, h: 150 },
+      { key: 'm18', name: 'Luy Lâu', tier: 5, owner: 'Nhà Ngô', base: 2120, x: 460, y: 1480, w: 190, h: 150 },
+      { key: 'm19', name: 'Mê Linh', tier: 5, owner: 'Nhà Ngô', base: 2180, x: 670, y: 1480, w: 190, h: 150 },
+      { key: 'm20', name: 'Chu Diên', tier: 5, owner: 'Nhà Ngô', base: 2240, x: 880, y: 1480, w: 190, h: 150 },
+      { key: 'm21', name: 'Tây Vu', tier: 5, owner: 'Nhà Ngô', base: 2300, x: 1090, y: 1480, w: 190, h: 150 },
+      { key: 'm22', name: 'Câu Lậu', tier: 5, owner: 'Nhà Ngô', base: 2360, x: 1300, y: 1480, w: 190, h: 150 },
+      { key: 'm23', name: 'Khúc Dương', tier: 5, owner: 'Nhà Ngô', base: 2420, x: 1510, y: 1480, w: 190, h: 150 },
+      { key: 'm24', name: 'Đô Lung', tier: 5, owner: 'Nhà Ngô', base: 2000, x: 40, y: 1660, w: 190, h: 150 },
+      { key: 'm25', name: 'Vô Công', tier: 5, owner: 'Nhà Ngô', base: 2060, x: 250, y: 1660, w: 190, h: 150 },
+      { key: 'm26', name: 'Cư Phong', tier: 5, owner: 'Nhà Ngô', base: 2120, x: 460, y: 1660, w: 190, h: 150 },
+      { key: 'm27', name: 'Tư Phố', tier: 5, owner: 'Nhà Ngô', base: 2180, x: 670, y: 1660, w: 190, h: 150 },
+      { key: 'm28', name: 'Hàm Hoan', tier: 5, owner: 'Nhà Ngô', base: 2240, x: 880, y: 1660, w: 190, h: 150 },
+      { key: 'm29', name: 'Tượng Lâm', tier: 5, owner: 'Nhà Ngô', base: 2300, x: 1090, y: 1660, w: 190, h: 150 },
+      { key: 'm30', name: 'Tỷ Ảnh', tier: 5, owner: 'Nhà Ngô', base: 2360, x: 1300, y: 1660, w: 190, h: 150 },
+      { key: 'm31', name: 'Lô Dung', tier: 5, owner: 'Nhà Ngô', base: 2420, x: 1510, y: 1660, w: 190, h: 150 },
+      { key: 'm32', name: 'Đằng Giang', tier: 6, owner: 'Nhà Ngô', base: 2600, x: 40, y: 1840, w: 190, h: 150 },
+      { key: 'm33', name: 'Vạn Xuân', tier: 6, owner: 'Nhà Ngô', base: 2660, x: 250, y: 1840, w: 190, h: 150 },
+      { key: 'm34', name: 'Thiên Trường', tier: 6, owner: 'Nhà Ngô', base: 2720, x: 460, y: 1840, w: 190, h: 150 },
+      { key: 'm35', name: 'Trường Yên', tier: 6, owner: 'Nhà Ngô', base: 2780, x: 670, y: 1840, w: 190, h: 150 },
+      { key: 'm36', name: 'Hoa Lư', tier: 6, owner: 'Nhà Ngô', base: 2840, x: 880, y: 1840, w: 190, h: 150 },
+      { key: 'm37', name: 'Cổ Loa', tier: 6, owner: 'Nhà Ngô', base: 2900, x: 1090, y: 1840, w: 190, h: 150 },
+      { key: 'm38', name: 'Đường Lâm', tier: 6, owner: 'Nhà Ngô', base: 2960, x: 1300, y: 1840, w: 190, h: 150 },
+      { key: 'm39', name: 'Phù Đổng', tier: 6, owner: 'Nhà Ngô', base: 3020, x: 1510, y: 1840, w: 190, h: 150 },
+      { key: 'm40', name: 'Nghĩa Lĩnh', tier: 6, owner: 'Nhà Ngô', base: 2600, x: 40, y: 2020, w: 190, h: 150 },
+      { key: 'm41', name: 'Yên Tử', tier: 6, owner: 'Nhà Ngô', base: 2660, x: 250, y: 2020, w: 190, h: 150 },
+      { key: 'm42', name: 'Ba Vì', tier: 6, owner: 'Nhà Ngô', base: 2720, x: 460, y: 2020, w: 190, h: 150 },
+      { key: 'm43', name: 'Tam Đảo', tier: 6, owner: 'Nhà Ngô', base: 2780, x: 670, y: 2020, w: 190, h: 150 },
+      { key: 'm44', name: 'Cửu Long', tier: 6, owner: 'Nhà Ngô', base: 2840, x: 880, y: 2020, w: 190, h: 150 },
+      { key: 'm45', name: 'Đồng Nai', tier: 6, owner: 'Nhà Ngô', base: 2900, x: 1090, y: 2020, w: 190, h: 150 },
+      { key: 'm46', name: 'Phú Xuân', tier: 6, owner: 'Nhà Ngô', base: 2960, x: 1300, y: 2020, w: 190, h: 150 },
+      { key: 'm47', name: 'Gia Định', tier: 6, owner: 'Nhà Ngô', base: 3020, x: 1510, y: 2020, w: 190, h: 150 }
     ];
 
     const INITIAL_NPCS = [
@@ -406,11 +455,10 @@
     }
 
     function getUnlockedTier() {
-      const t1 = TIER_REGIONS.filter(r => r.tier === 1).every(r => state.regions[r.key]?.owner === 'Tự do');
-      if (!t1) return 1;
-      const t2 = TIER_REGIONS.filter(r => r.tier === 2).every(r => state.regions[r.key]?.owner === 'Tự do');
-      if (!t2) return 2;
-      return 3;
+      for (let t = 1; t < 6; t++) {
+        if (!TIER_REGIONS.filter(r => r.tier === t).every(r => state.regions[r.key]?.owner === 'Tự do')) return t;
+      }
+      return 6;
     }
 
     function syncFreeRegionTroops() {
@@ -606,8 +654,8 @@
       [2, 'Chương 2: Lá cờ đầu tiên', 'Trận thắng đầu tiên! Dân làng xé áo may cờ. Tiếng tăm của {ten} theo những con đò lan đi khắp nơi.'],
       [4, 'Chương 3: Bốn phương quy tụ', 'Vùng đất đầu tiên đã liền một dải. Thợ rèn đỏ lửa suốt đêm. Nhưng phía bắc, thành Giao Châu cao và dày đang chờ.'],
       [8, 'Chương 4: Trống dậy phương Nam', 'Từ núi đến biển đều nghe trống trận. Triều đình Đông Ngô không còn gọi đây là đám dân nổi loạn. Họ bắt đầu sợ.'],
-      [10, 'Chương 5: Trước cửa Trung Nguyên', 'Lão nông Hai Vụ hỏi: “Còn muốn đi tiếp không?” {ten} nhìn về phương bắc: “Đi, để con cháu không phải đi nữa.”'],
-      [12, 'Chương cuối: Đại Việt thái bình', 'Cả mười hai vùng đã tự do. {ten} không xây cung vàng trước, mà mở kho phát thóc cho dân. Sử sách chép: nước thái bình từ đó. 🏆']
+      [30, 'Chương 5: Trước cửa Trung Nguyên', 'Lão nông Hai Vụ hỏi: “Còn muốn đi tiếp không?” {ten} nhìn về phương bắc: “Đi, để con cháu không phải đi nữa.”'],
+      [60, 'Chương cuối: Đại Việt thái bình', 'Cả sáu mươi vùng đã tự do. {ten} không xây cung vàng trước, mà mở kho phát thóc cho dân. Sử sách chép: nước thái bình từ đó. 🏆']
     ];
 
     function maybeStory() {
@@ -1007,8 +1055,8 @@
     document.getElementById('btn-send-chat').onclick = handleChat;
     document.getElementById('chat-input').addEventListener('keydown', e => { if (e.key === 'Enter') handleChat(); });
 
-    document.getElementById('btn-zoom-in').onclick = () => { zoom = Math.min(2.2, zoom + 0.2); applyMapTransform(); };
-    document.getElementById('btn-zoom-out').onclick = () => { zoom = Math.max(0.7, zoom - 0.2); applyMapTransform(); };
+    document.getElementById('btn-zoom-in').onclick = () => { zoom = Math.min(6, zoom + 0.4); applyMapTransform(); };
+    document.getElementById('btn-zoom-out').onclick = () => { zoom = Math.max(0.7, zoom - 0.4); applyMapTransform(); };
     document.getElementById('btn-zoom-reset').onclick = () => { zoom = 1; panX = 0; panY = 0; applyMapTransform(); };
 
     const svgEl = document.getElementById('world-map');
@@ -1097,5 +1145,47 @@
       s.classList.add('grid');
     }
   </script>
+<button id="chat-open" style="position:fixed;right:16px;bottom:16px;z-index:9000;background:#8f2419;color:#fff;border-radius:99px;padding:12px 18px;font-weight:800">💬 Phòng chat</button>
+<div id="chat-box" class="parchment" hidden style="position:fixed;right:16px;bottom:72px;z-index:9000;width:min(340px,calc(100vw - 32px));border:2px solid #6e4b2a;border-radius:16px;padding:10px">
+  <div style="font-size:12px;color:#8f2419">Đừng gửi tên thật, trường lớp, số điện thoại hay mật khẩu.</div>
+  <div id="chat-list" style="height:260px;overflow-y:auto;font-size:14px;margin:8px 0"></div>
+  <input id="chat-text" maxlength="200" placeholder="Nhắn gì đó rồi bấm Enter" style="width:100%;border:1px solid #8c6239;border-radius:10px;padding:8px">
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const admin = location.hash === '#admin' ? prompt('Mật khẩu quản trị') : null;
+  async function load() {
+    if ($('chat-box').hidden) return;
+    const list = $('chat-list');
+    try {
+      const rows = await (await fetch('/api/chat')).json();
+      const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+      list.replaceChildren(...rows.map(m => {
+        const line = document.createElement('div');
+        line.textContent = m.name + ': ' + m.text;
+        if (admin) {
+          const del = document.createElement('button');
+          del.textContent = ' ✕';
+          del.onclick = async () => { await fetch('/api/chat?id=' + m.id, { method: 'DELETE', headers: { 'x-admin': admin } }); load(); };
+          line.append(del);
+        }
+        return line;
+      }));
+      if (atEnd) list.scrollTop = list.scrollHeight;
+    } catch { list.textContent = 'Phòng chat chưa kết nối được.'; }
+  }
+  $('chat-open').onclick = () => { $('chat-box').hidden = !$('chat-box').hidden; load(); };
+  $('chat-text').onkeydown = async e => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    const input = e.target, text = input.value.trim();
+    if (!text) return;
+    const res = await fetch('/api/chat', { method: 'POST', body: JSON.stringify({ name: state.name, text }) }).catch(() => null);
+    if (res && res.ok) { input.value = ''; load(); }
+    else input.placeholder = 'Chưa gửi được, thử lại sau vài giây';
+  };
+  setInterval(load, 4000);
+})();
+</script>
 </body>
 </html>
