@@ -1457,7 +1457,10 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
     document.getElementById('btn-build-farm').onclick = buildFarm;
     document.getElementById('btn-build-housing').onclick = buildHousing;
     document.getElementById('btn-horn').onclick = triggerHornCall;
-    document.getElementById('btn-next-week').onclick = () => advanceWeek(false);
+    document.getElementById('btn-next-week').onclick = () => {
+      for (let i = 0; i < 7; i++) advanceDay(true);
+      saveGame('Đã mô phỏng đủ 7 ngày');
+    };
     document.getElementById('btn-train').onclick = () => {
       if (state.gold < 8 || state.food < 8) return (addLog('Không đủ ngân lượng/lương thực để luyện quân.'), renderAll());
       const trained = recruitTroops(18, true);
