@@ -17,7 +17,7 @@ export async function onRequestPost({ request, env }) {
   const pid = String(b.pid || '').slice(0, 40);
   const coins = Number(Number(b.coins).toFixed(1));
   if (!pid || !Number.isFinite(coins) || coins < 0 || coins > 100000000) return new Response('Sai dữ liệu', { status: 400 });
-  await env.DB.prepare('INSERT INTO ranks (pid, name, regions, days, coins) VALUES (?1, ?2, 0, 0, ?3) ON CONFLICT(pid) DO UPDATE SET name = ?2, coins = MAX(coins, ?3)')
+  await env.DB.prepare('INSERT INTO ranks (pid, name, regions, days, coins) VALUES (?1, ?2, 0, 0, ?3) ON CONFLICT(pid) DO UPDATE SET name = ?2, coins = ?3')
     .bind(pid, clean(b.name, 20) || 'Ẩn danh', coins).run();
   return new Response('ok');
 }
