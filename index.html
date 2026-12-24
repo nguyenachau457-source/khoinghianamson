@@ -725,11 +725,22 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
     }
 
     // Mỗi quân mới chiếm một người trong dân số dự trữ; không thể tuyển vô hạn.
-    function recruitTroops(requested) {
+    function recruitTroops(requested, costAlreadyPaid = false) {
       const wanted = Math.max(0, Math.floor(Number(requested) || 0));
       const available = Math.max(0, Math.floor(Number(state.population) || 0));
-      const recruited = Math.min(wanted, available);
+      const goldPerRecruit = 0.12;
+      const foodPerRecruit = 0.08;
+      const affordable = costAlreadyPaid ? wanted : Math.min(
+        wanted,
+        Math.floor((Number(state.gold) || 0) / goldPerRecruit + 1e-9),
+        Math.floor((Number(state.food) || 0) / foodPerRecruit + 1e-9)
+      );
+      const recruited = Math.min(affordable, available);
       if (recruited <= 0) return 0;
+      if (!costAlreadyPaid) {
+        state.gold = Number((state.gold - recruited * goldPerRecruit).toFixed(2));
+        state.food = Number((state.food - recruited * foodPerRecruit).toFixed(1));
+      }
       state.population = available - recruited;
       state.troops = Math.max(0, Number(state.troops) || 0) + recruited;
       state.coins = Number((Number(state.coins || 0) + recruited * 0.1).toFixed(1));
@@ -1329,7 +1340,7 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
       const wantedTroops = 45 + Math.floor(Math.random() * 46) + Math.round(state.reputation * 0.8);
       const bonusTroops = recruitTroops(wantedTroops);
       if (!bonusTroops) {
-        addLog('Không còn dân dự trữ để hưởng ứng hiệu triệu. Hãy mở rộng lãnh thổ.');
+        addLog('Không đủ dân dự trữ hoặc ngân lượng/lương thực để tập hợp nghĩa sĩ.');
         renderAll();
         saveGame('Đã lưu hiệu triệu');
         return;
@@ -1449,7 +1460,7 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
     document.getElementById('btn-next-week').onclick = () => advanceWeek(false);
     document.getElementById('btn-train').onclick = () => {
       if (state.gold < 8 || state.food < 8) return (addLog('Không đủ ngân lượng/lương thực để luyện quân.'), renderAll());
-      const trained = recruitTroops(18);
+      const trained = recruitTroops(18, true);
       if (!trained) return (addLog('Dân dự trữ đã cạn, không thể bổ sung quân.'), renderAll());
       state.gold -= 8; state.food -= 8;
       addLog(`Luyện quân thành công (+${trained} binh lực từ dân dự trữ).`);
