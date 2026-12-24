@@ -376,7 +376,11 @@
       { id: 'tran_van', name: 'Trần Văn Sĩ', role: 'Mưu sĩ', power: 18, trust: 15, joined: false, referred: false, invites: [], messages: [{ from: 'npc', text: 'Khởi nghĩa cần danh nghĩa và lương thảo đầy đủ.' }] }
     ];
 
-    function createInitialState() {
+const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18','#263238','#9b315b','#315f62','#5c542b'];
+    const FLAG_SYMBOLS = ['★','⚔','龍','☀','◆'];
+    function flagDesigns(){return Array.from({length:50},(_,i)=>({id:i,color:FLAG_COLORS[i%FLAG_COLORS.length],symbol:FLAG_SYMBOLS[Math.floor(i/10)],name:'Cờ hiệu '+(i+1)}));}
+
+        function createInitialState() {
       const regions = {};
       TIER_REGIONS.forEach(r => {
         regions[r.key] = { owner: r.owner, garrison: r.base };
@@ -397,7 +401,7 @@
         coins: 0,
         equipment: { armor: 0, pants: 0, helmet: 0, weapon: 0 },
         flagsOwned: [],
-        selectedFlag: 0,
+        selectedFlag: null,
         avatarData: '',
         morale: 80,
         foragedThisWeek: false,
@@ -460,7 +464,7 @@
         const raw = localStorage.getItem(SAVE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        state = { ...createInitialState(), ...parsed, equipment: { ...createInitialState().equipment, ...(parsed.equipment || {}) }, flagsOwned: Array.isArray(parsed.flagsOwned) ? parsed.flagsOwned : [], selectedFlag: Number.isInteger(parsed.selectedFlag) ? parsed.selectedFlag : 0, avatarData: typeof parsed.avatarData === 'string' ? parsed.avatarData : '', regions: { ...createInitialState().regions, ...(parsed.regions || {}) } };
+        state = { ...createInitialState(), ...parsed, equipment: { ...createInitialState().equipment, ...(parsed.equipment || {}) }, flagsOwned: Array.isArray(parsed.flagsOwned) ? parsed.flagsOwned : [], selectedFlag: Number.isInteger(parsed.selectedFlag) && (parsed.flagsOwned || []).includes(parsed.selectedFlag) ? parsed.selectedFlag : null, avatarData: typeof parsed.avatarData === 'string' ? parsed.avatarData : '', regions: { ...createInitialState().regions, ...(parsed.regions || {}) } };
       } catch (_) {}
     }
 
@@ -841,7 +845,7 @@
           const jitter = t > 1600 ? Math.sin(t / 45 + i * 2) * 14 : 0;
           const x = from.x + (to.x - 45 - from.x) * p + o.x + jitter;
           const y = from.y + (to.y - from.y) * p + o.y - Math.abs(Math.sin(t / 90 + i)) * 7;
-          const playerFlag = flags[Number(state.selectedFlag) % flags.length];
+          const playerFlag = Number.isInteger(state.selectedFlag) ? flags[state.selectedFlag] : { color: '#8c6239', symbol: '⚑' };
           html += `<g transform="translate(${x},${y})">${army(defend ? foe : mine, i, defend ? flags[0] : playerFlag)}</g>`;
           html += `<g transform="translate(${to.x + 60 + o.x - jitter},${to.y + o.y})">${army(defend ? mine : foe, i, defend ? playerFlag : flags[0])}</g>`;
         }
@@ -1193,13 +1197,10 @@
   async function loadRank() { const box=$('rank-list'); box.textContent='Đang tải…'; try { await sendRank(); const rows=await(await fetch('/api/rank')).json(); box.replaceChildren(...rows.map((r,i)=>{const line=document.createElement('div');line.className='rounded-lg bg-[#f4e5c6] p-2';line.textContent=(i+1)+'. '+r.name+' — '+Number(r.coins||0).toFixed(1)+' xu';return line;}));if(!rows.length)box.textContent='Chưa có ai trên bảng.';}catch{box.textContent='Bảng xếp hạng chưa kết nối được.';} }
   $('rank-refresh').onclick=loadRank;
   const products=[['armor','Áo giáp sắt',1],['pants','Quần sắt',1],['helmet','Mũ sắt',1],['weapon','Vũ khí',2]];
-  const flagColors=['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18','#263238','#9b315b','#315f62','#5c542b'];
-  const flagSymbols=['★','⚔','龍','☀','◆'];
-  function flagDesigns(){return Array.from({length:50},(_,i)=>({id:i,color:flagColors[i%flagColors.length],symbol:flagSymbols[Math.floor(i/10)],name:'Cờ hiệu '+(i+1)}));}
-  let shopCategory='gear';
+    let shopCategory='gear';
   function switchShopCategory(which){shopCategory=which;$('shop-gear-content').classList.toggle('hidden',which!=='gear');$('shop-flags-content').classList.toggle('hidden',which!=='flags');$('shop-tab-gear').className='rounded-lg px-3 py-1.5 text-[10px] font-bold '+(which==='gear'?'bg-[#8f2419] text-white':'bg-white');$('shop-tab-flags').className='rounded-lg px-3 py-1.5 text-[10px] font-bold '+(which==='flags'?'bg-[#8f2419] text-white':'bg-white');if(which==='flags')renderFlags();}
   $('shop-tab-gear').onclick=()=>switchShopCategory('gear');$('shop-tab-flags').onclick=()=>switchShopCategory('flags');
-  function renderFlags(){const grid=$('flag-grid');if(!grid)return;const owned=new Set(state.flagsOwned||[]);grid.replaceChildren(...flagDesigns().map(flag=>{const cell=document.createElement('div');cell.className='rounded-lg border p-1 text-center '+(Number(state.selectedFlag)===flag.id?'border-amber-700 bg-amber-100':'border-[#dcc7a1] bg-white');const preview=document.createElement('div');preview.style.cssText='height:34px;display:grid;place-items:center;background:'+flag.color+';color:white;border:2px solid #e9d5b0;border-radius:5px;font-size:18px';preview.textContent=flag.symbol;const label=document.createElement('div');label.className='mt-1 text-[9px]';label.textContent=String(flag.id+1);const btn=document.createElement('button');btn.className='mt-1 w-full rounded bg-[#8f2419] px-1 py-1 text-[9px] font-bold text-white';btn.textContent=Number(state.selectedFlag)===flag.id?'Đang chọn':owned.has(flag.id)?'Chọn':'Mua 1 xu';btn.onclick=()=>{if(!owned.has(flag.id)){if(Number(state.coins||0)<1){alert('Không đủ 1 xu để mua cờ.');return;}state.coins=Number((state.coins-1).toFixed(1));state.flagsOwned.push(flag.id);}state.selectedFlag=flag.id;saveGame('Đã lưu cờ hiệu');renderAll();renderFlags();};cell.append(preview,label,btn);return cell;}));const chosen=flagDesigns()[Number(state.selectedFlag)||0];$('selected-flag-label').textContent='Cờ đang chọn: '+chosen.name;}
+  function renderFlags(){const grid=$('flag-grid');if(!grid)return;const owned=new Set(state.flagsOwned||[]);grid.replaceChildren(...flagDesigns().map(flag=>{const cell=document.createElement('div');cell.className='rounded-lg border p-1 text-center '+(Number(state.selectedFlag)===flag.id?'border-amber-700 bg-amber-100':'border-[#dcc7a1] bg-white');const preview=document.createElement('div');preview.style.cssText='height:34px;display:grid;place-items:center;background:'+flag.color+';color:white;border:2px solid #e9d5b0;border-radius:5px;font-size:18px';preview.textContent=flag.symbol;const label=document.createElement('div');label.className='mt-1 text-[9px]';label.textContent=String(flag.id+1);const btn=document.createElement('button');btn.className='mt-1 w-full rounded bg-[#8f2419] px-1 py-1 text-[9px] font-bold text-white';btn.textContent=Number(state.selectedFlag)===flag.id?'Đang chọn':owned.has(flag.id)?'Chọn':'Mua 1 xu';btn.onclick=()=>{if(!owned.has(flag.id)){if(Number(state.coins||0)<1){alert('Không đủ 1 xu để mua cờ.');return;}state.coins=Number((state.coins-1).toFixed(1));state.flagsOwned.push(flag.id);}state.selectedFlag=flag.id;saveGame('Đã lưu cờ hiệu');renderAll();renderFlags();};cell.append(preview,label,btn);return cell;}));const chosen=Number.isInteger(state.selectedFlag)?flagDesigns()[state.selectedFlag]:null;$('selected-flag-label').textContent=chosen?'Cờ đang chọn: '+chosen.name:'Chưa chọn cờ riêng (cờ mặc định sẽ được dùng).';}
 
   function renderShop(){const box=$('shop-items');if(!box)return;box.replaceChildren(...products.map(([key,label,price])=>{const row=document.createElement('div');row.className='flex items-center justify-between gap-2 rounded-lg border border-[#dcc7a1] p-2';const info=document.createElement('span');info.textContent=label+' • '+price+' xu/lính ('+Number(state.equipment?.[key]||0)+' đã trang bị)';const btn=document.createElement('button');btn.className='shrink-0 rounded-lg bg-[#8f2419] px-2 py-1.5 text-[10px] font-bold text-white';btn.textContent='Mua';btn.onclick=()=>buyEquipment(key,price);row.append(info,btn);return row;}));$('shop-coins').textContent=Number(state.coins||0).toFixed(1);}
   function buyEquipment(key,price){const raw=$('shop-quantity').value.trim();const requested=raw?Math.floor(Number(raw)):state.troops;const have=Number(state.equipment?.[key]||0);const qty=Math.min(Math.max(0,requested),Math.max(0,state.troops-have));const cost=qty*price;if(!Number.isFinite(qty)||qty<1){alert('Số lượng không hợp lệ hoặc quân đã đủ trang bị.');return;}if(Number(state.coins||0)+1e-9<cost){alert('Không đủ xu! Cần '+cost.toFixed(1)+' xu.');return;}state.coins=Number((state.coins-cost).toFixed(1));state.equipment[key]=have+qty;addLog('Đã mua '+qty+' '+key+' cho quân lính, hết '+cost.toFixed(1)+' xu.');saveGame('Đã lưu mua trang bị');renderAll();renderShop();}
