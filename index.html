@@ -56,6 +56,13 @@
       50% { transform: translate(4px, -2px); }
       75% { transform: translate(-2px, -3px); }
     }
+
+    #battle-scene { position:fixed; inset:0; z-index:10050; display:none; place-items:center; padding:14px; background:rgba(12,8,5,.88); }
+    #battle-scene.active { display:grid; }
+    .battle-frame { width:min(1100px,100%); overflow:hidden; border:3px solid #9b7544; border-radius:18px; background:#20180f; box-shadow:0 24px 70px #000a; }
+    #battle-canvas { display:block; width:100%; height:auto; aspect-ratio:16/9; background:#78945c; }
+    #battle-result { position:absolute; inset:0; display:none; place-items:center; background:#120d09a8; padding:20px; }
+    #battle-result-card { max-width:420px; width:100%; border:2px solid #b38a50; border-radius:16px; padding:22px; text-align:center; color:#ffe9bd; background:linear-gradient(#49351f,#21170f); }
   </style>
 </head>
 <body class="min-h-screen p-2 sm:p-4">
@@ -222,7 +229,7 @@
             <button id="btn-forage" class="rounded-xl bg-[#9c6b21] py-2 text-xs font-extrabold text-white hover:bg-[#b57d27]">Thu lương</button>
           </div>
           <button id="btn-attack" class="w-full rounded-xl bg-[#b92b1e] py-2.5 text-sm font-extrabold text-white hover:bg-[#d13426] disabled:cursor-not-allowed disabled:opacity-45">
-            Đem quân đánh chiếm
+            ⚔️ Xâm chiếm / Giao chiến 2D
           </button>
           <p id="attack-note" class="text-[11px] font-semibold text-[#6e4b2a]"></p>
         </div>
@@ -339,6 +346,18 @@
     </main>
   </div>
 
+  <div id="battle-scene" aria-label="Chiến trường 2D">
+    <div class="battle-frame relative">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-[#24160c] px-4 py-3 text-[#ffe7b3]">
+        <div><div id="battle-scene-title" class="font-extrabold">CHIẾN TRƯỜNG GIAO CHÂU</div><div class="text-[11px] text-amber-200/80">Mô phỏng giao chiến 2D • Không ảnh hưởng tiến trình khi chưa kết thúc</div></div>
+        <div id="battle-scene-count" class="text-xs font-bold">Nghĩa quân • Quân phòng thủ</div>
+      </div>
+      <div class="relative">
+        <canvas id="battle-canvas" width="960" height="540"></canvas>
+        <div id="battle-result"><div id="battle-result-card"><div id="battle-result-title" class="text-2xl font-black">KẾT QUẢ TRẬN ĐÁNH</div><div id="battle-result-text" class="mt-2 text-sm"></div><button id="battle-return" class="mt-5 rounded-xl bg-[#2f6f44] px-6 py-3 font-extrabold text-white">Trở về bản đồ</button></div></div>
+      </div>
+    </div>
+  </div>
   <script>
     const SAVE_KEY = 'dai_viet_249_save_v3';
     const WELCOME_KEY = 'dai_viet_249_welcome_seen_v1';
@@ -937,89 +956,97 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
     let battleKey = null, battleToken = 0;
 
     function flashBattle(regionKey, playerLoss = 0, enemyLoss = 0, win) {
-      const r = TIER_REGIONS.find(x => x.key === regionKey);
-      if (!r) return;
+      const region = TIER_REGIONS.find(x => x.key === regionKey);
+      if (!region) return;
       const defend = win === undefined;
-      const center = q => ({ x: q.x + q.w / 2, y: q.y + q.h / 2 });
-      const to = center(r);
-      const from = TIER_REGIONS
-        .filter(q => q.key !== regionKey && (state.regions[q.key].owner === 'Tự do') !== defend)
-        .map(center)
-        .sort((a, b) => Math.hypot(a.x - to.x, a.y - to.y) - Math.hypot(b.x - to.x, b.y - to.y))[0] || { x: 1500, y: 900 };
-      const fx = document.getElementById('battle-fx-layer');
-      const shell = document.getElementById('map-shell');
-      document.getElementById('battle-banner')?.remove();
       const token = ++battleToken;
       battleKey = regionKey;
-      shell.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const scene = document.getElementById('battle-scene');
+      const canvas = document.getElementById('battle-canvas');
+      const ctx = canvas.getContext('2d');
+      const result = document.getElementById('battle-result');
+      const title = document.getElementById('battle-scene-title');
+      const count = document.getElementById('battle-scene-count');
+      const resultTitle = document.getElementById('battle-result-title');
+      const resultText = document.getElementById('battle-result-text');
+      const returnButton = document.getElementById('battle-return');
+      title.textContent = regionKey === 'giao_chau' ? 'GIAO CHÂU • RỪNG PHÍA NAM' : region.name.toUpperCase() + ' • CHIẾN TRƯỜNG';
+      count.textContent = 'Nghĩa quân: ' + Math.max(0, state.troops) + ' • Phòng thủ: ' + Math.max(0, region.garrison);
+      result.style.display = 'none';
+      scene.classList.add('active');
+      scene.scrollIntoView?.({behavior:'smooth',block:'center'});
       playSFX('horn');
 
-      const flags = flagDesigns();
-      const army = (color, i, flag) => {
-        const banner = i === 0 ? `<path d="M0,-25 V-78" stroke="#4b3420" stroke-width="3"/><path d="M2,-77 L32,-69 L2,-60 Z" fill="${flag?.color || '#b92b1e'}" stroke="#ffe7b3" stroke-width="1.5"/><text x="12" y="-66" text-anchor="middle" font-size="8" fill="#fff">${flag?.symbol || '★'}</text>` : '';
-        return `<g>
-          <circle cx="0" cy="-29" r="7" fill="#f0c59d" stroke="#4a2b14" stroke-width="1.5"/>
-          <path d="M-8,-20 Q0,-25 8,-20 L10,-2 L-10,-2 Z" fill="${color}" stroke="#fff6e5" stroke-width="1.5"/>
-          <path d="M-7,-17 L-15,-7 M7,-17 L15,-7" stroke="#f0c59d" stroke-width="4" stroke-linecap="round"/>
-          <path d="M-5,-2 L-8,12 M5,-2 L8,12" stroke="#4b3420" stroke-width="4" stroke-linecap="round"/>
-          ${banner}
-        </g>`;
-      };
-      const offset = i => ({ x: (i % 4) * 26 - 39, y: Math.floor(i / 4) * 24 - 24 });
-      const mine = '#2f8f4e', foe = '#b92b1e';
-      const start = performance.now();
-      let clashed = false;
-
-      function frame(now) {
-        if (token !== battleToken) return;
-        const t = now - start;
-        let html = `<line x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" stroke="#ffe07d" stroke-width="5" stroke-dasharray="14 10" stroke-dashoffset="${-t / 20}"/>`;
-        for (let i = 0; i < 12; i++) {
-          const o = offset(i);
-          const p = Math.min(1, Math.max(0, (t - i * 45) / 1100));
-          const jitter = t > 1600 ? Math.sin(t / 45 + i * 2) * 14 : 0;
-          const x = from.x + (to.x - 45 - from.x) * p + o.x + jitter;
-          const y = from.y + (to.y - from.y) * p + o.y - Math.abs(Math.sin(t / 90 + i)) * 7;
-          const playerFlag = Number.isInteger(state.selectedFlag) ? flags[state.selectedFlag] : { color: '#8c6239', symbol: '⚑' };
-          html += `<g transform="translate(${x},${y})">${army(defend ? foe : mine, i, defend ? flags[0] : playerFlag)}</g>`;
-          html += `<g transform="translate(${to.x + 60 + o.x - jitter},${to.y + o.y})">${army(defend ? mine : foe, i, defend ? playerFlag : flags[0])}</g>`;
-        }
-        if (t > 1600) {
-          if (!clashed) { clashed = true; shell.classList.add('shake'); playSFX('clash'); }
-          for (let i = 0; i < 9; i++) {
-            const q = ((t / 420) + i / 9) % 1, ang = i * 2.4;
-            const x = to.x + Math.cos(ang) * q * 100, y = to.y + Math.sin(ang) * q * 80;
-            html += `<text x="${x}" y="${y}" text-anchor="middle" font-size="${36 - q * 20}" opacity="${1 - q}">${i % 3 ? '✨' : '⚔️'}</text>`;
-          }
-        }
-        fx.innerHTML = html;
-        if (t < 3200) return requestAnimationFrame(frame);
-        finish();
+      const W = canvas.width, H = canvas.height;
+      const trees = [];
+      for (let i = 0; i < 34; i++) {
+        const x = (i * 137 + 31) % W;
+        const y = 70 + ((i * 83) % 235);
+        trees.push({x,y,s:0.65 + ((i * 17) % 60) / 100});
       }
-
-      function finish() {
-        fx.innerHTML = '';
-        shell.classList.remove('shake');
-        const good = win !== false;
-        const banner = document.createElement('div');
-        banner.id = 'battle-banner';
-        banner.style.cssText = `position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;background:${good ? 'rgba(90,55,0,.55)' : 'rgba(20,0,0,.7)'};color:${good ? '#ffe07d' : '#ffb4a8'}`;
-        const title = defend ? '🛡️ GIỮ VỮNG THÀNH!' : win ? '🏆 ĐẠI THẮNG!' : '💔 THẤT BẠI';
-        banner.innerHTML = `<div style="font-size:36px;font-weight:800">${title}</div><div style="font-weight:700">Ta -${playerLoss}${defend ? '' : ' • Địch -' + enemyLoss}</div>`;
-        for (let i = 0; i < 30; i++) {
-          const bit = document.createElement('i');
-          bit.style.cssText = `position:absolute;top:-12px;left:${Math.random() * 100}%;width:8px;height:12px;background:${good ? ['#ffe07d', '#c93b2b', '#489962'][i % 3] : '#777'}`;
-          banner.appendChild(bit);
-          bit.animate([{ transform: 'translateY(0) rotate(0)' }, { transform: `translateY(520px) rotate(${good ? 720 : 90}deg)` }], { duration: 1200 + Math.random() * 1200, fill: 'forwards' });
+      const drawTree = (x,y,s,shade) => {
+        ctx.fillStyle = '#503b25'; ctx.fillRect(x-5*s,y+20*s,10*s,35*s);
+        ctx.fillStyle = shade; ctx.beginPath(); ctx.arc(x,y,27*s,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#78945b'; ctx.beginPath(); ctx.arc(x-13*s,y-10*s,17*s,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#9cac68'; ctx.beginPath(); ctx.arc(x+12*s,y-12*s,12*s,0,Math.PI*2); ctx.fill();
+      };
+      const drawSoldier = (x,y,color,phase,flagColor,flagSymbol,scale=1) => {
+        ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+        const step = Math.sin(phase) * 5;
+        ctx.strokeStyle = '#382719'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-5,5); ctx.lineTo(-8+step,25); ctx.moveTo(5,5); ctx.lineTo(9-step,25); ctx.stroke();
+        ctx.fillStyle = color; ctx.strokeStyle = '#f4dfb7'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(-11,-18,22,28,5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e8bd91'; ctx.beginPath(); ctx.arc(0,-27,8,0,Math.PI*2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#e8bd91'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(-9,-12); ctx.lineTo(-18+step,-1); ctx.moveTo(9,-12); ctx.lineTo(17-step,-3); ctx.stroke();
+        ctx.strokeStyle = '#49321d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(15,-30); ctx.lineTo(15,-68); ctx.stroke();
+        ctx.fillStyle = flagColor; ctx.beginPath(); ctx.moveTo(16,-67); ctx.lineTo(39,-60); ctx.lineTo(16,-52); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fff4d7'; ctx.font = '12px sans-serif'; ctx.fillText(flagSymbol,20,-57);
+        ctx.restore();
+      };
+      const draw = (t) => {
+        ctx.clearRect(0,0,W,H);
+        const sky = ctx.createLinearGradient(0,0,0,H); sky.addColorStop(0,'#9bb7a0'); sky.addColorStop(.55,'#b5b27d'); sky.addColorStop(1,'#6d7445');
+        ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+        ctx.fillStyle='#526e48';ctx.beginPath();ctx.moveTo(0,250);ctx.quadraticCurveTo(220,130,420,250);ctx.quadraticCurveTo(650,150,960,245);ctx.lineTo(960,400);ctx.lineTo(0,400);ctx.fill();
+        trees.forEach((tree,i)=>drawTree(tree.x,tree.y,tree.s,i%2?'#365b3b':'#456c43'));
+        ctx.fillStyle='#88784c';ctx.fillRect(0,360,W,180);
+        ctx.fillStyle='#a4935d';ctx.beginPath();ctx.ellipse(480,430,420,95,0,0,Math.PI*2);ctx.fill();
+        for(let i=0;i<18;i++){const x=(i*71+20)%W,y=380+(i*29)%145;ctx.fillStyle=i%2?'#5f7542':'#74844b';ctx.beginPath();ctx.ellipse(x,y,13,5,.3,0,Math.PI*2);ctx.fill();}
+        const progress=Math.min(1,t/3200);
+        for(let i=0;i<9;i++){
+          const yy=390+(i%3)*42, spread=(i%3)*20;
+          const leftX=80+progress*300+(i%3)*spread;
+          const rightX=880-progress*300-(i%3)*spread;
+          drawSoldier(leftX,yy,'#2f874d',t/110+i,'#e5bd54','★',.9);
+          drawSoldier(rightX,yy,'#a9362b',t/110+i+2,'#c83d32','旗',.9);
         }
-        shell.appendChild(banner);
-        banner.animate([{ opacity: 0, transform: 'scale(1.3)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 350 });
-        setTimeout(() => {
-          if (token !== battleToken) return;
-          banner.remove();
-          battleKey = null;
+        if(t>3200){
+          const pulse=(t%500)/500;
+          ctx.strokeStyle='rgba(255,230,150,'+(1-pulse)+')';ctx.lineWidth=5;
+          ctx.beginPath();ctx.arc(480,430,20+pulse*95,0,Math.PI*2);ctx.stroke();
+          ctx.fillStyle='#fff1bd';ctx.font='bold 34px sans-serif';ctx.textAlign='center';ctx.fillText('⚔',480,430);
+        }
+        ctx.fillStyle='rgba(28,25,15,.65)';ctx.fillRect(18,18,250,42);
+        ctx.fillStyle='#fff0c9';ctx.font='bold 18px sans-serif';ctx.textAlign='left';ctx.fillText('RỪNG GIAO CHÂU',32,45);
+      };
+      const started=performance.now();
+      function frame(now){
+        if(token!==battleToken)return;
+        const elapsed=now-started;
+        draw(elapsed);
+        if(elapsed<4700)return requestAnimationFrame(frame);
+        const won=win!==false;
+        resultTitle.textContent=defend?'🛡️ GIỮ VỮNG PHÒNG TUYẾN':won?'🏆 CHIẾN THẮNG':'⚔️ CHƯA THỂ CHIẾM ĐƯỢC';
+        resultText.textContent='Quân ta mất '+playerLoss+(defend?' quân.':' quân • Đối phương mất '+enemyLoss+' quân.');
+        result.style.display='grid';
+        returnButton.onclick=()=>{
+          if(token!==battleToken)return;
+          scene.classList.remove('active');
+          battleKey=null;
           renderAll();
-        }, 2200);
+        };
       }
       requestAnimationFrame(frame);
     }
