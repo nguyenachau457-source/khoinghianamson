@@ -175,8 +175,27 @@
           </div>
           <div class="rounded-xl border border-[#c9b086] bg-white/75 p-2.5">
             <div class="text-[#6e4b2a]">Vùng tự do</div>
-            <div id="stat-free" class="text-lg font-extrabold">1/12</div>
+            <div id="stat-free" class="text-lg font-extrabold">1/60</div>
           </div>
+          <div class="rounded-xl border border-[#c9b086] bg-white/75 p-2.5">
+            <div class="text-[#6e4b2a]">Dân dự trữ</div>
+            <div id="stat-population" class="text-lg font-extrabold">225</div>
+          </div>
+          <div class="rounded-xl border border-[#c9b086] bg-white/75 p-2.5">
+            <div class="text-[#6e4b2a]">Giới hạn quân</div>
+            <div id="stat-army-cap" class="text-lg font-extrabold">250</div>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-[#c9b086] bg-[#fffaf0] p-2.5">
+          <div class="mb-2 flex items-center justify-between">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-[#5b3d22]">Lịch sử</div>
+            <div id="calendar-date" class="text-[11px] font-bold text-[#8f2419]">Ngày 1/1/249 SCN</div>
+          </div>
+          <div class="grid grid-cols-7 gap-1 text-center text-[9px] font-bold text-[#6e4b2a]">
+            <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span>
+          </div>
+          <div id="calendar-grid" class="mt-1 grid grid-cols-7 gap-1"></div>
         </div>
 
         <div class="space-y-2 pt-1">
@@ -430,6 +449,7 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
         day: 1,
         hornCooldownDays: 0,
         troops: 25,
+        population: 225,
         reputation: 2,
         food: 60,
         gold: 20,
@@ -438,6 +458,7 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
         flagsOwned: [],
         selectedFlag: null,
         avatarData: '',
+        rankAvatarData: '',
         morale: 80,
         foragedThisWeek: false,
         selectedRegion: 'ai_chau',
@@ -499,7 +520,10 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
         const raw = localStorage.getItem(SAVE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        state = { ...createInitialState(), ...parsed, equipment: { ...createInitialState().equipment, ...(parsed.equipment || {}) }, flagsOwned: Array.isArray(parsed.flagsOwned) ? parsed.flagsOwned : [], selectedFlag: Number.isInteger(parsed.selectedFlag) && (parsed.flagsOwned || []).includes(parsed.selectedFlag) ? parsed.selectedFlag : null, avatarData: typeof parsed.avatarData === 'string' ? parsed.avatarData : '', regions: { ...createInitialState().regions, ...(parsed.regions || {}) } };
+        state = { ...createInitialState(), ...parsed, equipment: { ...createInitialState().equipment, ...(parsed.equipment || {}) }, flagsOwned: Array.isArray(parsed.flagsOwned) ? parsed.flagsOwned : [], selectedFlag: Number.isInteger(parsed.selectedFlag) && (Array.isArray(parsed.flagsOwned) ? parsed.flagsOwned : []).includes(parsed.selectedFlag) ? parsed.selectedFlag : null, avatarData: typeof parsed.avatarData === 'string' ? parsed.avatarData : '', rankAvatarData: typeof parsed.rankAvatarData === 'string' ? parsed.rankAvatarData : '', regions: { ...createInitialState().regions, ...(parsed.regions || {}) } };
+        if (!Number.isFinite(Number(parsed.population))) {
+          state.population = Math.max(0, getNationalPopulationCapacity() - Number(state.troops || 0));
+        }
       } catch (_) {}
     }
 
@@ -517,6 +541,30 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
         if (!TIER_REGIONS.filter(r => r.tier === t).every(r => state.regions[r.key]?.owner === 'Tự do')) return t;
       }
       return 6;
+    }
+
+    function populationForRegion(region) {
+      const values = { 1: 250, 2: 500, 3: 900, 4: 450, 5: 600, 6: 750 };
+      return values[region.tier] || 250;
+    }
+
+    function getNationalPopulationCapacity() {
+      return TIER_REGIONS.reduce((total, region) => {
+        return total + (state.regions[region.key]?.owner === 'Tự do' ? populationForRegion(region) : 0);
+      }, 0);
+    }
+
+    // Mỗi quân mới chiếm một người trong dân số dự trữ; không thể tuyển vô hạn.
+    function recruitTroops(requested) {
+      const wanted = Math.max(0, Math.floor(Number(requested) || 0));
+      const available = Math.max(0, Math.floor(Number(state.population) || 0));
+      const recruited = Math.min(wanted, available);
+      if (recruited <= 0) return 0;
+      state.population = available - recruited;
+      state.troops = Math.max(0, Number(state.troops) || 0) + recruited;
+      state.coins = Number((Number(state.coins || 0) + recruited * 0.1).toFixed(1));
+      syncFreeRegionTroops();
+      return recruited;
     }
 
     function syncFreeRegionTroops() {
@@ -657,6 +705,26 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
       `;
     }
 
+    function renderCalendar() {
+      const dateLabel = document.getElementById('calendar-date');
+      const grid = document.getElementById('calendar-grid');
+      if (!dateLabel || !grid) return;
+      const day = Math.max(1, Math.min(7, Number(state.day) || 1));
+      const week = Math.max(1, Math.min(4, Number(state.week) || 1));
+      const monthDay = (week - 1) * 7 + day;
+      dateLabel.textContent = `Ngày ${monthDay}/${state.month}/${state.year} SCN`;
+      const cells = [];
+      for (let d = 1; d <= 28; d++) {
+        const cell = document.createElement('div');
+        cell.className = 'rounded-md py-1 text-center text-[10px] ' +
+          (d === monthDay ? 'bg-[#8f2419] font-extrabold text-white shadow' : 'bg-white/70 text-[#5b3d22]');
+        cell.textContent = d;
+        if (d === monthDay) cell.setAttribute('aria-current', 'date');
+        cells.push(cell);
+      }
+      grid.replaceChildren(...cells);
+    }
+
     function renderAll() {
       const rank = getRank();
       const unlockedTier = getUnlockedTier();
@@ -671,6 +739,9 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
       document.getElementById('stat-gold').textContent = state.gold;
       document.getElementById('stat-coins').textContent = Number(state.coins || 0).toFixed(1);
       document.getElementById('stat-morale').textContent = `${state.morale}%`;
+      document.getElementById('stat-population').textContent = Math.max(0, Number(state.population) || 0).toLocaleString('vi-VN');
+      document.getElementById('stat-army-cap').textContent = getNationalPopulationCapacity().toLocaleString('vi-VN');
+      renderCalendar();
 
       const freeCount = Object.values(state.regions).filter(r => r.owner === 'Tự do').length;
       document.getElementById('stat-free').textContent = `${freeCount}/${TIER_REGIONS.length}`;
@@ -845,13 +916,15 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
         npc.trust = Math.min(50, npc.trust + trustGain);
 
         if (!npc.joined && npc.trust >= 35) {
-          npc.joined = true;
-          state.troops += npc.power;
-          state.coins = Number((Number(state.coins || 0) + npc.power * 0.1).toFixed(1));
-          state.reputation = state.reputation + 5;
-          syncFreeRegionTroops();
-          npc.messages.push({ from: 'npc', text: `Đại nghĩa cảm động! Ta gia nhập nghĩa quân (+${npc.power} binh lực, +5% uy danh).` });
-          addLog(`${npc.name} đã gia nhập nghĩa quân (+${npc.power} binh lực).`);
+          const joinedTroops = recruitTroops(npc.power);
+          if (joinedTroops > 0) {
+            npc.joined = true;
+            state.reputation = state.reputation + 5;
+            npc.messages.push({ from: 'npc', text: `Đại nghĩa cảm động! Ta gia nhập nghĩa quân (+${joinedTroops}/${npc.power} binh lực, +5% uy danh).` });
+            addLog(`${npc.name} đã gia nhập nghĩa quân (+${joinedTroops} binh lực).`);
+          } else {
+            npc.messages.push({ from: 'npc', text: 'Dân số dự trữ đã cạn, hiện chưa thể bổ sung thêm quân. Hãy giải phóng thêm lãnh thổ.' });
+          }
         } else {
           npc.messages.push({ from: 'npc', text: `Ta ghi nhận lời mời "${inviteTag}" (Tin tưởng ${npc.trust}/50).` });
         }
@@ -975,6 +1048,8 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
         state.troops = Math.max(1, state.troops - playerLoss);
         trimEquipmentToTroops();
         reg.owner = 'Tự do';
+        const newPopulation = populationForRegion(selMeta);
+        state.population = Math.max(0, Number(state.population) || 0) + newPopulation;
         state.reputation = state.reputation + 6;
         syncFreeRegionTroops();
         flashBattle(selMeta.key, playerLoss, enemyBefore, true);
@@ -1012,10 +1087,8 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
         state.hornCooldownDays = Math.max(0, state.hornCooldownDays - 1);
       }
 
-      const dailyRecruits = dailyCount();
-      state.troops += dailyRecruits;
-      state.coins = Number((Number(state.coins || 0) + dailyRecruits * 0.1).toFixed(1));
-      syncFreeRegionTroops();
+      const dailyWanted = dailyCount();
+      const dailyRecruits = recruitTroops(dailyWanted);
 
       let weekTurned = false;
       if (state.day > 7) {
@@ -1026,7 +1099,9 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
       if (weekTurned) {
         advanceWeek(true);
       } else {
-        addLog(`Sang ngày ${state.day}: +${dailyRecruits} quân tới gia nhập.`);
+        addLog(dailyRecruits
+          ? `Sang ngày ${state.day}: +${dailyRecruits}/${dailyWanted} người gia nhập (dân dự trữ còn ${state.population}).`
+          : 'Sang ngày mới nhưng dân dự trữ đã cạn, không thể tuyển thêm quân.');
         renderAll();
         if (!fromAuto) saveGame('Đã lưu sang ngày');
       }
@@ -1039,17 +1114,21 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
       const lblEl = document.getElementById('day-progress-label');
       if (bar) bar.style.width = `${pct}%`;
       if (pctEl) pctEl.textContent = `${pct}%`;
-      if (lblEl) lblEl.textContent = `Ngày ${state.day || 1}/7 • Hết thanh +${dailyCount()} quân`;
+      if (lblEl) lblEl.textContent = `Ngày ${state.day || 1}/7 • Có thể tuyển +${Math.min(dailyCount(), Math.max(0, Number(state.population) || 0))} quân`;
     }
 
     function triggerHornCall() {
       if ((state.hornCooldownDays || 0) > 0) return;
-      const bonusTroops = 45 + Math.floor(Math.random() * 46) + Math.round(state.reputation * 0.8);
-      state.troops += bonusTroops;
-      state.coins = Number((Number(state.coins || 0) + bonusTroops * 0.1).toFixed(1));
+      const wantedTroops = 45 + Math.floor(Math.random() * 46) + Math.round(state.reputation * 0.8);
+      const bonusTroops = recruitTroops(wantedTroops);
+      if (!bonusTroops) {
+        addLog('Không còn dân dự trữ để hưởng ứng hiệu triệu. Hãy mở rộng lãnh thổ.');
+        renderAll();
+        saveGame('Đã lưu hiệu triệu');
+        return;
+      }
       state.reputation = state.reputation + 4;
       state.hornCooldownDays = 5;
-      syncFreeRegionTroops();
 
       const origin = TIER_REGIONS.find(x => state.regions[x.key]?.owner === 'Tự do') || TIER_REGIONS[0];
       const cx = origin.x + origin.w / 2;
@@ -1062,7 +1141,7 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
       setTimeout(() => { march.innerHTML = ''; }, 1100);
 
       playSFX('horn');
-      addLog(`Tiếng còi hiệu triệu vang dội! +${bonusTroops} nghĩa sĩ kéo tới gia nhập (+4% uy danh).`);
+      addLog(`Tiếng còi hiệu triệu vang dội! +${bonusTroops}/${wantedTroops} nghĩa sĩ kéo tới (dân dự trữ còn ${state.population}, +4% uy danh).`);
       renderAll();
       saveGame('Đã lưu hiệu triệu còi');
     }
@@ -1075,11 +1154,9 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
       else state.day = 1;
 
       const freeNow = Object.values(state.regions).filter(r => r.owner === 'Tự do').length;
-      const recruits = fromDayCycle ? 5 + freeNow * 3 : 0;
-      state.troops += recruits;
-      state.coins = Number((Number(state.coins || 0) + recruits * 0.1).toFixed(1));
+      const recruitsWanted = fromDayCycle ? 5 + freeNow * 3 : 0;
+      const recruits = recruitTroops(recruitsWanted);
       if (fromDayCycle) state.reputation = state.reputation + (state.reputation >= 10 ? 2 : 1);
-      syncFreeRegionTroops();
 
       TIER_REGIONS.forEach(r => {
         const reg = state.regions[r.key];
@@ -1098,7 +1175,9 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
         state.enemyAlertWeeks = 6;
         addLog(`Quân Ngô kéo sang đánh! Bạn chống trả, tổn thất ${loss} quân.`);
       } else {
-        addLog(fromDayCycle ? `Qua tuần: +${recruits} nghĩa sĩ nghe danh gia nhập, uy danh tăng.` : 'Bỏ qua 1 tuần: không có thêm quân.');
+        addLog(fromDayCycle
+          ? (recruits ? `Qua tuần: +${recruits}/${recruitsWanted} nghĩa sĩ gia nhập; dân dự trữ còn ${state.population}.` : 'Qua tuần nhưng dân dự trữ đã cạn, không có quân mới.')
+          : 'Bỏ qua 1 tuần: không có thêm quân.');
       }
       renderAll();
       saveGame('Đã lưu qua tuần');
@@ -1134,9 +1213,10 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
     document.getElementById('btn-next-week').onclick = () => advanceWeek(false);
     document.getElementById('btn-train').onclick = () => {
       if (state.gold < 8 || state.food < 8) return (addLog('Không đủ ngân lượng/lương thực để luyện quân.'), renderAll());
-      state.gold -= 8; state.food -= 8; state.troops += 18; state.coins = Number((Number(state.coins || 0) + 1.8).toFixed(1));
-      syncFreeRegionTroops();
-      addLog('Luyện quân thành công (+18 binh lực).');
+      const trained = recruitTroops(18);
+      if (!trained) return (addLog('Dân dự trữ đã cạn, không thể bổ sung quân.'), renderAll());
+      state.gold -= 8; state.food -= 8;
+      addLog(`Luyện quân thành công (+${trained} binh lực từ dân dự trữ).`);
       renderAll(); saveGame('Đã lưu luyện quân');
     };
     document.getElementById('btn-forage').onclick = () => {
@@ -1263,6 +1343,26 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
   }
   $('online-chat-input').onkeydown = async e => { if (e.key !== 'Enter' || e.isComposing) return; const input=e.target, text=input.value.trim(); if(!text)return;
     const res=await fetch('/api/chat',{method:'POST',body:JSON.stringify({name:state.name,text})}).catch(()=>null); if(res&&res.ok){input.value='';loadChat();}else input.placeholder='Chưa gửi được, thử lại sau vài giây'; };
+  async function makeRankAvatar(dataUrl) {
+    if (!dataUrl) return '';
+    return new Promise(resolve => {
+      const image = new Image();
+      image.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 64; canvas.height = 64;
+          const ctx = canvas.getContext('2d');
+          const side = Math.min(image.naturalWidth, image.naturalHeight);
+          const sx = (image.naturalWidth - side) / 2;
+          const sy = (image.naturalHeight - side) / 2;
+          ctx.drawImage(image, sx, sy, side, side, 0, 0, 64, 64);
+          resolve(canvas.toDataURL('image/jpeg', 0.62));
+        } catch (_) { resolve(''); }
+      };
+      image.onerror = () => resolve('');
+      image.src = dataUrl;
+    });
+  }
   async function sendRank() {
     if (!state.initialized) return;
     let pid = localStorage.getItem('namson-pid');
@@ -1272,11 +1372,15 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
         : 'ns-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 14);
       localStorage.setItem('namson-pid', pid);
     }
+    if (!state.rankAvatarData && state.avatarData) {
+      state.rankAvatarData = await makeRankAvatar(state.avatarData);
+      if (state.rankAvatarData) saveGame('Đã cập nhật ảnh bảng xếp hạng');
+    }
     const response = await fetch('/api/rank', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       cache: 'no-store',
-      body: JSON.stringify({ pid, name: state.name, coins: Number(state.coins || 0) })
+      body: JSON.stringify({ pid, name: state.name, coins: Number(state.coins || 0), avatar: state.rankAvatarData || '' })
     });
     if (!response.ok) {
       const detail = (await response.text()).trim();
@@ -1298,8 +1402,27 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
       if (!Array.isArray(rows)) throw new Error(rows?.error || 'API không trả về danh sách xếp hạng.');
       box.replaceChildren(...rows.map((r, i) => {
         const line = document.createElement('div');
-        line.className = 'rounded-lg bg-[#f4e5c6] p-2';
-        line.textContent = (i + 1) + '. ' + String(r.name || 'Ẩn danh') + ' — ' + Number(r.coins || 0).toFixed(1) + ' xu';
+        line.className = 'flex items-center gap-2 rounded-lg bg-[#f4e5c6] p-2';
+        const avatar = document.createElement('div');
+        avatar.className = 'h-9 w-9 shrink-0 overflow-hidden rounded-full border border-[#8c6239] bg-[#ead7b4]';
+        if (typeof r.avatar === 'string' && r.avatar.startsWith('data:image/jpeg;base64,')) {
+          const image = document.createElement('img');
+          image.src = r.avatar; image.alt = ''; image.className = 'h-full w-full object-cover';
+          avatar.appendChild(image);
+        } else {
+          avatar.className += ' grid place-items-center text-xs font-extrabold text-[#5b3d22]';
+          avatar.textContent = String(r.name || '?').trim().charAt(0).toUpperCase();
+        }
+        const details = document.createElement('div');
+        details.className = 'min-w-0 flex-1';
+        const name = document.createElement('div');
+        name.className = 'truncate font-bold';
+        name.textContent = (i + 1) + '. ' + String(r.name || 'Ẩn danh');
+        const coins = document.createElement('div');
+        coins.className = 'text-[10px] text-[#6e4b2a]';
+        coins.textContent = Number(r.coins || 0).toFixed(1) + ' xu';
+        details.append(name, coins);
+        line.append(avatar, details);
         return line;
       }));
       if (!rows.length) box.textContent = 'Chưa có ai trên bảng.';
@@ -1319,7 +1442,7 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
   window.renderShop=renderShop;
   const avatarButton=$('hero-avatar-edit'),avatarInput=$('hero-avatar-file');
   avatarButton.onclick=()=>avatarInput.click();
-  avatarInput.onchange=()=>{const file=avatarInput.files?.[0];if(!file)return;if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>1500000){alert('Chọn ảnh PNG/JPG/WEBP nhỏ hơn 1,5 MB.');avatarInput.value='';return;}const reader=new FileReader();reader.onload=()=>{state.avatarData=String(reader.result||'');saveGame('Đã lưu ảnh đại diện');renderAll();};reader.readAsDataURL(file);};
+  avatarInput.onchange=()=>{const file=avatarInput.files?.[0];if(!file)return;if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>1500000){alert('Chọn ảnh PNG/JPG/WEBP nhỏ hơn 1,5 MB.');avatarInput.value='';return;}const reader=new FileReader();reader.onload=async()=>{state.avatarData=String(reader.result||'');state.rankAvatarData=await makeRankAvatar(state.avatarData);saveGame('Đã lưu ảnh đại diện');renderAll();if(currentPanel==='rank-panel')loadRank();};reader.readAsDataURL(file);};
   setInterval(loadChat,4000); setInterval(()=>{if(currentPanel==='rank-panel')loadRank();else sendRank().catch(()=>{});},30000);
 })();
 </script>
