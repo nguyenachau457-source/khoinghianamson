@@ -1,23 +1,73 @@
 import { clean } from './chat.js';
 
-async function table(db) {
-  await db.prepare('CREATE TABLE IF NOT EXISTS ranks (pid TEXT PRIMARY KEY, name TEXT, regions INTEGER DEFAULT 0, days INTEGER DEFAULT 0, coins REAL DEFAULT 0)').run();
-  try { await db.prepare('ALTER TABLE ranks ADD COLUMN coins REAL DEFAULT 0').run(); } catch (_) {}
+function getDatabase(env) {
+  if (!env?.DB) {
+    throw new Error('Thiếu D1 binding tên DB trong cấu hình Cloudflare Pages.');
+  }
+  return env.DB;
+}
+
+async function ensureRanksTable(db) {
+  await db.prepare(
+    'CREATE TABLE IF NOT EXISTS ranks (pid TEXT PRIMARY KEY, name TEXT, regions INTEGER DEFAULT 0, days INTEGER DEFAULT 0, coins REAL DEFAULT 0)'
+  ).run();
+
+  // Tương thích bảng ranks cũ (pid, name, regions, days).
+  try {
+    await db.prepare('SELECT coins FROM ranks LIMIT 0').all();
+  } catch (_) {
+    try {
+      await db.prepare('ALTER TABLE ranks ADD COLUMN coins REAL DEFAULT 0').run();
+    } catch (migrationError) {
+      // Có thể một request đồng thời vừa thêm cột; kiểm tra lại trước khi báo lỗi.
+      await db.prepare('SELECT coins FROM ranks LIMIT 0').all().catch(() => {
+        throw migrationError;
+      });
+    }
+  }
+}
+
+function errorResponse(error) {
+  console.error('Leaderboard API error:', error);
+  const message = error?.message || String(error);
+  return Response.json(
+    { error: message.includes('Thiếu D1 binding')
+        ? message
+        : 'Không truy cập được cơ sở dữ liệu bảng xếp hạng. Chi tiết: ' + message.slice(0, 180) },
+    { status: 503, headers: { 'Cache-Control': 'no-store' } }
+  );
 }
 
 export async function onRequestGet({ env }) {
-  await table(env.DB);
-  const { results } = await env.DB.prepare('SELECT name, coins FROM ranks ORDER BY coins DESC, name ASC LIMIT 50').all();
-  return Response.json(results);
+  try {
+    const db = getDatabase(env);
+    await ensureRanksTable(db);
+    const { results } = await db.prepare(
+      'SELECT name, coins FROM ranks ORDER BY coins DESC, name COLLATE NOCASE ASC LIMIT 50'
+    ).all();
+    return Response.json(results, { headers: { 'Cache-Control': 'no-store' } });
+  } catch (error) {
+    return errorResponse(error);
+  }
 }
 
 export async function onRequestPost({ request, env }) {
-  await table(env.DB);
-  const b = await request.json().catch(() => ({}));
-  const pid = String(b.pid || '').slice(0, 40);
-  const coins = Number(Number(b.coins).toFixed(1));
-  if (!pid || !Number.isFinite(coins) || coins < 0 || coins > 100000000) return new Response('Sai dữ liệu', { status: 400 });
-  await env.DB.prepare('INSERT INTO ranks (pid, name, regions, days, coins) VALUES (?1, ?2, 0, 0, ?3) ON CONFLICT(pid) DO UPDATE SET name = ?2, coins = ?3')
-    .bind(pid, clean(b.name, 20) || 'Ẩn danh', coins).run();
-  return new Response('ok');
+  try {
+    const db = getDatabase(env);
+    await ensureRanksTable(db);
+    const body = await request.json().catch(() => ({}));
+    const pid = String(body.pid || '').slice(0, 40);
+    const parsedCoins = Number(body.coins);
+    if (!pid || !Number.isFinite(parsedCoins) || parsedCoins < 0 || parsedCoins > 100000000) {
+      return Response.json({ error: 'Dữ liệu người chơi hoặc số xu không hợp lệ.' }, { status: 400 });
+    }
+    const coins = Number(parsedCoins.toFixed(1));
+    await db.prepare(
+      'INSERT INTO ranks (pid, name, regions, days, coins) VALUES (?1, ?2, 0, 0, ?3) ' +
+      'ON CONFLICT(pid) DO UPDATE SET name = ?2, coins = ?3'
+    ).bind(pid, clean(body.name, 20) || 'Ẩn danh', coins).run();
+    return Response.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch (error) {
+    return errorResponse(error);
+  }
 }
