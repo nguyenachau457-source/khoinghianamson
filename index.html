@@ -1201,8 +1201,50 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
   }
   $('online-chat-input').onkeydown = async e => { if (e.key !== 'Enter' || e.isComposing) return; const input=e.target, text=input.value.trim(); if(!text)return;
     const res=await fetch('/api/chat',{method:'POST',body:JSON.stringify({name:state.name,text})}).catch(()=>null); if(res&&res.ok){input.value='';loadChat();}else input.placeholder='Chưa gửi được, thử lại sau vài giây'; };
-  async function sendRank() { if(!state.initialized)return; let pid=localStorage.getItem("namson-pid"); if(!pid){pid=crypto.randomUUID();localStorage.setItem("namson-pid",pid);} await fetch("/api/rank",{method:"POST",body:JSON.stringify({pid,name:state.name,coins:Number(state.coins||0)})}); }
-  async function loadRank() { const box=$('rank-list'); box.textContent='Đang tải…'; try { await sendRank(); const rows=await(await fetch('/api/rank')).json(); box.replaceChildren(...rows.map((r,i)=>{const line=document.createElement('div');line.className='rounded-lg bg-[#f4e5c6] p-2';line.textContent=(i+1)+'. '+r.name+' — '+Number(r.coins||0).toFixed(1)+' xu';return line;}));if(!rows.length)box.textContent='Chưa có ai trên bảng.';}catch{box.textContent='Bảng xếp hạng chưa kết nối được.';} }
+  async function sendRank() {
+    if (!state.initialized) return;
+    let pid = localStorage.getItem('namson-pid');
+    if (!pid) {
+      pid = (globalThis.crypto && typeof crypto.randomUUID === 'function')
+        ? crypto.randomUUID()
+        : 'ns-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 14);
+      localStorage.setItem('namson-pid', pid);
+    }
+    const response = await fetch('/api/rank', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      cache: 'no-store',
+      body: JSON.stringify({ pid, name: state.name, coins: Number(state.coins || 0) })
+    });
+    if (!response.ok) {
+      const detail = (await response.text()).trim();
+      throw new Error('POST /api/rank trả về HTTP ' + response.status + (detail ? ': ' + detail.slice(0, 120) : ''));
+    }
+  }
+  async function loadRank() {
+    const box = $('rank-list');
+    if (!box) return;
+    box.textContent = 'Đang tải…';
+    try {
+      await sendRank();
+      const response = await fetch('/api/rank', { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
+      if (!response.ok) {
+        const detail = (await response.text()).trim();
+        throw new Error('GET /api/rank trả về HTTP ' + response.status + (detail ? ': ' + detail.slice(0, 120) : ''));
+      }
+      const rows = await response.json();
+      if (!Array.isArray(rows)) throw new Error(rows?.error || 'API không trả về danh sách xếp hạng.');
+      box.replaceChildren(...rows.map((r, i) => {
+        const line = document.createElement('div');
+        line.className = 'rounded-lg bg-[#f4e5c6] p-2';
+        line.textContent = (i + 1) + '. ' + String(r.name || 'Ẩn danh') + ' — ' + Number(r.coins || 0).toFixed(1) + ' xu';
+        return line;
+      }));
+      if (!rows.length) box.textContent = 'Chưa có ai trên bảng.';
+    } catch (error) {
+      box.textContent = 'Không tải được bảng xếp hạng: ' + (error?.message || 'Lỗi không xác định');
+    }
+  }
   $('rank-refresh').onclick=loadRank;
   const products=[['armor','Áo giáp sắt',1],['pants','Quần sắt',1],['helmet','Mũ sắt',1],['weapon','Vũ khí',2]];
     let shopCategory='gear';
