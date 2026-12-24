@@ -970,6 +970,7 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
       const resultTitle = document.getElementById('battle-result-title');
       const resultText = document.getElementById('battle-result-text');
       const returnButton = document.getElementById('battle-return');
+      const sceneLabel = regionKey === 'giao_chau' ? 'RỪNG GIAO CHÂU' : 'CHIẾN TRƯỜNG ' + region.name.toUpperCase();
       title.textContent = regionKey === 'giao_chau' ? 'GIAO CHÂU • RỪNG PHÍA NAM' : region.name.toUpperCase() + ' • CHIẾN TRƯỜNG';
       count.textContent = 'Nghĩa quân: ' + Math.max(0, state.troops) + ' • Phòng thủ: ' + Math.max(0, region.garrison);
       result.style.display = 'none';
@@ -1029,7 +1030,7 @@ const FLAG_COLORS = ['#9e2f24','#2f6f44','#244d78','#8c6239','#6b3f8c','#b56a18'
           ctx.fillStyle='#fff1bd';ctx.font='bold 34px sans-serif';ctx.textAlign='center';ctx.fillText('⚔',480,430);
         }
         ctx.fillStyle='rgba(28,25,15,.65)';ctx.fillRect(18,18,250,42);
-        ctx.fillStyle='#fff0c9';ctx.font='bold 18px sans-serif';ctx.textAlign='left';ctx.fillText('RỪNG GIAO CHÂU',32,45);
+        ctx.fillStyle='#fff0c9';ctx.font='bold 18px sans-serif';ctx.textAlign='left';ctx.fillText(sceneLabel,32,45);
       };
       const started=performance.now();
       function frame(now){
